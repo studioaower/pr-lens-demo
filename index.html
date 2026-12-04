@@ -1050,9 +1050,25 @@
       transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
     }
     .wt-ch-seg {
-      height: 22px;
-      font-size: 10.5px;
-      font-weight: 700;
+      height: 15px;
+      padding: 0;
+      border-radius: 5px;
+      border: 1.5px solid var(--ch-color, var(--border));
+      background: color-mix(in srgb, var(--ch-color, #64748b) 36%, var(--panel));
+    }
+    .wt-ch-seg .wt-ch-fill {
+      background: var(--ch-color, #10b981);
+      opacity: 0.96;
+    }
+    .wt-ch-seg.done .wt-ch-fill {
+      width: 100%;
+      background: var(--ch-color, #10b981);
+      opacity: 0.76;
+    }
+    .wt-ch-seg.active {
+      border-color: var(--ch-color, var(--accent));
+      box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3.2px var(--ch-color, var(--accent));
+      z-index: 2;
     }
     .wt-sub-seg {
       height: 20px;
@@ -1149,6 +1165,58 @@
     @keyframes wtRedDotPulse {
       0%, 100% { transform: scale(1); opacity: 0.9; }
       50% { transform: scale(1.75); opacity: 0.15; }
+    }
+    @keyframes wtBoxDrawIn {
+      from { stroke-dashoffset: var(--box-perim, 1400); opacity: 0.35; }
+      to { stroke-dashoffset: 0; opacity: 1; }
+    }
+    @keyframes wtBoxTagIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .wt-draw-box-wrap {
+      position: absolute;
+      pointer-events: none;
+      z-index: 9;
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+    .wt-draw-box-wrap.visible { opacity: 1; }
+    .wt-draw-box-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .wt-draw-box-rect {
+      fill: rgba(245, 158, 11, 0.06);
+      stroke: #f59e0b;
+      stroke-width: 2.4;
+      rx: 8;
+      ry: 8;
+      stroke-dasharray: var(--box-perim, 1400);
+      stroke-dashoffset: var(--box-perim, 1400);
+    }
+    .wt-draw-box-wrap.animate .wt-draw-box-rect {
+      animation: wtBoxDrawIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .wt-draw-box-tag {
+      position: absolute;
+      left: 8px;
+      top: -11px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: #f59e0b;
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(245, 158, 11, 0.32);
+      opacity: 0;
+    }
+    .wt-draw-box-wrap.animate .wt-draw-box-tag {
+      animation: wtBoxTagIn 0.32s ease 0.16s forwards;
     }
     .wt-red-dot {
       position: absolute;
@@ -1484,6 +1552,129 @@
       color: #ef4444;
       font-weight: 700;
     }
+    .wt-file-swatch {
+      width: 24px;
+      height: 15px;
+      padding: 0;
+      border-radius: 5px;
+      border: 1.5px solid transparent;
+      background: var(--ch-color, #64748b);
+      opacity: 0.56;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+    }
+    .wt-file-swatch:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+    .wt-file-swatch.on {
+      opacity: 1;
+      border-color: #ffffff;
+      box-shadow: 0 0 0 1.5px var(--panel), 0 0 0 3.2px var(--ch-color, var(--accent));
+      transform: scale(1.06);
+    }
+    .wt-file-tooltip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      max-width: min(560px, calc(100vw - 24px));
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      font-size: 11.5px;
+      line-height: 1.35;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wt-file-tooltip.show { display: flex; }
+    .wt-file-tooltip-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .wt-file-tooltip-path {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .wt-file-tooltip-meta {
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      color: #cbd5e1;
+      margin-left: 2px;
+    }
+    .wt-callchain-bar {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      font-size: 10.5px;
+    }
+    .wt-callchain-bar.show { display: flex; }
+    .wt-cc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .wt-cc-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .wt-cc-node {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .wt-cc-node:hover { border-color: var(--accent); }
+    .wt-cc-node.sib {
+      opacity: 0.78;
+      border-style: dashed;
+      font-weight: 500;
+    }
+    .wt-cc-node.cur {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.12);
+      color: #dc2626;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.25);
+    }
+    .wt-cc-arrow { color: var(--muted); font-size: 10px; font-weight: 700; }
+    .wt-cc-fork {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 4px;
+      border-radius: 6px;
+      border: 1px dashed var(--border);
+      background: rgba(148, 163, 184, 0.06);
+    }
     .wt-return-anim-bar {
       display: flex;
       align-items: center;
@@ -1805,6 +1996,7 @@
           <button id="wtDiagToEditBtn" class="amber" title="看不懂或想改文案？按快捷键 E 隐藏动画、暂停播放并弹出修改框">✏️ 没看懂/提修改 (E)</button>
         </div>
         <div class="wt-diag-level-tabs" id="wtDiagLevelTabs"></div>
+        <div class="wt-callchain-bar" id="wtCallChainBar"></div>
         <div class="wt-diag-svg-box" id="wtDiagSvgBox"></div>
         <div class="wt-diag-caption">
           <span id="wtDiagCaptionText">🎙️ 配合左侧代码激光笔同步讲解</span>
@@ -2391,15 +2583,16 @@
       let data = null;
       if (!state.staticMode) {
         try {
-          const r = await fetch(`/api/walkthrough?repo=${rk}&id=${encId}`);
+          const r = await fetch(`/api/walkthrough?repo=${rk}&id=${encId}&_t=${Date.now()}`, { cache: "no-store" });
           if (r.ok) data = await r.json();
         } catch {}
       } else {
         try {
-          const r = await fetch(`./data/${rk}/walkthroughs/${encId}.json`);
+          const r = await fetch(`./data/${rk}/walkthroughs/${encId}.json?_t=${Date.now()}`, { cache: "no-store" });
           if (r.ok) {
             const doc = await r.json();
-            data = { ok: true, walkthrough: doc, audioUrl: `./data/${rk}/walkthroughs/${doc.audioFile || `${id}.mp3`}` };
+            const vTag = encodeURIComponent(doc.buildId || String(doc.durationSec || Date.now()));
+            data = { ok: true, walkthrough: doc, audioUrl: `./data/${rk}/walkthroughs/${doc.audioFile || `${id}.mp3`}?v=${vTag}` };
           }
         } catch {}
       }
@@ -2407,13 +2600,16 @@
       if (state.currentId !== id) return;
 
       state.walkthrough = data.walkthrough;
-      state.wtAudioUrl = data.audioUrl || "";
+      const vBust = encodeURIComponent(data.walkthrough.buildId || String(data.walkthrough.durationSec || Date.now()));
+      const rawAudioUrl = data.audioUrl || "";
+      state.wtAudioUrl = rawAudioUrl ? (rawAudioUrl.includes("?v=") || rawAudioUrl.includes("&v=") ? rawAudioUrl : `${rawAudioUrl}${rawAudioUrl.includes("?") ? "&" : "?"}v=${vBust}`) : "";
       state.wtActiveCueIdx = -1;
       state.wtPendingSeek = null;
 
       const audio = $("wtAudio");
       if (audio && state.wtAudioUrl) {
         audio.src = state.wtAudioUrl;
+        audio.load();
         audio.playbackRate = state.wtSpeed;
       }
 
@@ -2456,6 +2652,8 @@
       { color: "#d97706", soft: "rgba(217, 119, 6, 0.11)",  border: "rgba(217, 119, 6, 0.34)",  fill: "rgba(217, 119, 6, 0.28)",  done: "rgba(217, 119, 6, 0.20)" },
       { color: "#0f766e", soft: "rgba(15, 118, 110, 0.11)", border: "rgba(15, 118, 110, 0.34)", fill: "rgba(15, 118, 110, 0.28)", done: "rgba(15, 118, 110, 0.20)" },
       { color: "#e11d48", soft: "rgba(225, 29, 72, 0.11)",  border: "rgba(225, 29, 72, 0.34)",  fill: "rgba(225, 29, 72, 0.28)",  done: "rgba(225, 29, 72, 0.20)" },
+      { color: "#0891b2", soft: "rgba(8, 145, 178, 0.11)",  border: "rgba(8, 145, 178, 0.34)",  fill: "rgba(8, 145, 178, 0.28)",  done: "rgba(8, 145, 178, 0.20)" },
+      { color: "#65a30d", soft: "rgba(101, 163, 13, 0.11)", border: "rgba(101, 163, 13, 0.34)", fill: "rgba(101, 163, 13, 0.28)", done: "rgba(101, 163, 13, 0.20)" },
     ];
 
     function shortChapterTag(chTitle, chFile) {
@@ -2473,19 +2671,89 @@
       return head.length > 12 ? head.slice(0, 11) + "…" : head;
     }
 
+    function normalizeWalkthroughFileKey(filePath) {
+      const p = String(filePath || "").trim();
+      if (!p || p === "总览" || p === "全局总览" || p === "__overview__") return "__overview__";
+      return p;
+    }
+
+    function getWalkthroughFilePalette(filePath) {
+      if (!state.wtFilePaletteMap) state.wtFilePaletteMap = new Map();
+      const key = normalizeWalkthroughFileKey(filePath);
+      if (!state.wtFilePaletteMap.has(key)) {
+        const idx = state.wtFilePaletteMap.size;
+        state.wtFilePaletteMap.set(key, WT_CHAPTER_PALETTE[idx % WT_CHAPTER_PALETTE.length]);
+      }
+      return state.wtFilePaletteMap.get(key);
+    }
+
+    function ensureFilePathTooltip() {
+      let tip = document.getElementById("wtFileTooltip");
+      if (!tip) {
+        tip = document.createElement("div");
+        tip.id = "wtFileTooltip";
+        tip.className = "wt-file-tooltip";
+        tip.innerHTML = `<span class="wt-file-tooltip-dot"></span><span class="wt-file-tooltip-path"></span><span class="wt-file-tooltip-meta"></span>`;
+        document.body.appendChild(tip);
+      }
+      return tip;
+    }
+
+    function attachFilePathTooltip(el, color, fullPath, metaText = "") {
+      const displayPath = fullPath && fullPath !== "__overview__" ? fullPath : "全局总览（跨文件架构入口）";
+      el.title = metaText ? `${displayPath} · ${metaText}` : displayPath;
+      const moveTip = (ev) => {
+        const tip = ensureFilePathTooltip();
+        tip.querySelector(".wt-file-tooltip-dot").style.background = color;
+        tip.querySelector(".wt-file-tooltip-path").textContent = displayPath;
+        const metaEl = tip.querySelector(".wt-file-tooltip-meta");
+        metaEl.textContent = metaText ? `· ${metaText}` : "";
+        metaEl.style.display = metaText ? "" : "none";
+        tip.classList.add("show");
+        const r = tip.getBoundingClientRect();
+        const pad = 12;
+        let x = ev.clientX - r.width / 2;
+        x = Math.max(pad, Math.min(window.innerWidth - r.width - pad, x));
+        let y = ev.clientY - r.height - 14;
+        if (y < pad) y = ev.clientY + 18;
+        tip.style.left = `${Math.round(x)}px`;
+        tip.style.top = `${Math.round(y)}px`;
+      };
+      el.addEventListener("mouseenter", moveTip);
+      el.addEventListener("mousemove", moveTip);
+      el.addEventListener("mouseleave", () => {
+        const tip = document.getElementById("wtFileTooltip");
+        if (tip) tip.classList.remove("show");
+      });
+    }
+
     function computeWalkthroughChapters(cues) {
+      state.wtFilePaletteMap = new Map();
+      // Pre-register overview + unique file paths in walkthrough order so identical files ALWAYS share the exact same color!
+      getWalkthroughFilePalette("__overview__");
+      cues.forEach((c) => {
+        const fp = c.chapterFile || c.anchor?.path || "";
+        if (fp) getWalkthroughFilePalette(fp);
+      });
+      const diagMap = state.walkthrough?.diagrams || {};
+      Object.keys(diagMap).forEach((k) => {
+        const fp = diagMap[k]?.filePath || "";
+        if (fp) getWalkthroughFilePalette(fp);
+      });
       const chapters = [];
       let cur = null;
       cues.forEach((c, i) => {
-        const key = c.chapter || (c.anchor?.path || "").split("/").pop() || c.section || "导读";
-        if (!cur || cur.key !== key) {
+        const filePath = normalizeWalkthroughFileKey(
+          c.chapterFile || (c.diagramId === "overview" ? "__overview__" : c.anchor?.path || c.chapter || "")
+        );
+        if (!cur || cur.file !== filePath) {
           const chNum = chapters.length + 1;
-          const pal = WT_CHAPTER_PALETTE[(chNum - 1) % WT_CHAPTER_PALETTE.length];
+          const pal = getWalkthroughFilePalette(filePath);
           cur = {
             num: chNum,
-            key,
-            file: c.chapterFile || c.anchor?.path || "",
-            shortName: shortChapterTag(key, c.chapterFile || c.anchor?.path || ""),
+            key: c.chapter || filePath,
+            file: filePath,
+            shortName: shortChapterTag(c.chapter || "", filePath),
             pal,
             startIdx: i,
             endIdx: i,
@@ -2516,6 +2784,7 @@
         const el = document.createElement("div");
         el.className = "wt-ch-seg";
         el.dataset.chapIdx = String(ci);
+        el.dataset.filePath = ch.file || "__overview__";
         // Balanced flex (sqrt of cue count) so short 2-cue chapters stay easy to click while 8-cue chapters feel wider!
         el.style.flex = String(Math.max(1, Math.sqrt(ch.cues.length)));
         el.style.setProperty("--ch-color", ch.pal.color);
@@ -2523,11 +2792,13 @@
         el.style.setProperty("--ch-border", ch.pal.border);
         el.style.setProperty("--ch-fill", ch.pal.fill);
         el.style.setProperty("--ch-done", ch.pal.done);
-        el.title = `${ch.num}. ${ch.key}${ch.file ? ` (${ch.file})` : ""} · ${ch.cues.length} 幕 (${fmtWtTime(ch.startSec)} - ${fmtWtTime(ch.endSec)})`;
-        el.innerHTML = `
-          <div class="wt-ch-fill"></div>
-          <span class="wt-ch-label"><span class="wt-ch-num">${ch.num}</span><span class="wt-ch-name">${esc(ch.shortName)}</span></span>
-        `;
+        el.innerHTML = `<div class="wt-ch-fill"></div>`;
+        attachFilePathTooltip(
+          el,
+          ch.pal.color,
+          ch.num === 1 && !ch.file ? "__overview__" : (ch.file || ch.key),
+          `${ch.cues.length} 幕 (${fmtWtTime(ch.startSec)} - ${fmtWtTime(ch.endSec)})`
+        );
         el.onclick = () => jumpToWalkthroughCue(ch.startIdx, true);
         chWrap.appendChild(el);
       });
@@ -2830,32 +3101,40 @@
         const keys = Object.keys(map);
         lvlWrap.innerHTML = "";
         if (keys.length > 1) {
-          const hasGroups = keys.some((k) => Boolean(map[k].fileGroup));
+          const hasGroups = keys.some((k) => Boolean(map[k].filePath || map[k].fileGroup));
           if (hasGroups) {
             const groups = [];
             const byGroup = new Map();
             keys.forEach((k) => {
-              const g = map[k].fileGroup || "其他";
-              if (!byGroup.has(g)) {
+              const fp = normalizeWalkthroughFileKey(map[k].filePath || map[k].fileGroup || "__overview__");
+              if (!byGroup.has(fp)) {
                 const arr = [];
-                byGroup.set(g, arr);
-                groups.push({ name: g, ids: arr });
+                byGroup.set(fp, arr);
+                groups.push({ filePath: fp, label: map[k].fileGroup || fp, ids: arr });
               }
-              byGroup.get(g).push(k);
+              byGroup.get(fp).push(k);
             });
-            const activeGroup = diag.fileGroup || groups[0].name;
+            const activeGroupPath = normalizeWalkthroughFileKey(diag.filePath || diag.fileGroup || groups[0].filePath);
             const liveDiagId = getActiveDiagramStep(curCue)?.diagramId || curCue?.diagramId || keys[0];
 
-            // Row 1: File Groups
+            // Row 1: Pure color-coded File Swatches (same full path = same color as bottom bar; hover reveals full path!)
             const fileRow = document.createElement("div");
             fileRow.className = "wt-diag-tab-row";
             fileRow.innerHTML = `<span class="wt-diag-row-lbl">文件</span>`;
             groups.forEach((g) => {
+              const pal = getWalkthroughFilePalette(g.filePath);
               const chip = document.createElement("button");
-              chip.className = `wt-lvl-chip ${g.name === activeGroup ? "on" : ""}`;
-              chip.dataset.diagGroup = g.name;
-              chip.textContent = g.name;
-              chip.title = `查看 ${g.name} 下的 ${g.ids.length} 套函数动画（只切右栏动画，不跳代码）`;
+              chip.type = "button";
+              chip.className = `wt-file-swatch ${g.filePath === activeGroupPath ? "on" : ""}`;
+              chip.dataset.diagGroup = g.filePath;
+              chip.style.setProperty("--ch-color", pal.color);
+              chip.setAttribute("aria-label", g.filePath === "__overview__" ? "全局总览" : g.filePath);
+              attachFilePathTooltip(
+                chip,
+                pal.color,
+                g.filePath,
+                `${g.ids.length} 个函数`
+              );
               chip.onclick = () => {
                 state.wtManualDiagramId = g.ids.includes(liveDiagId) ? liveDiagId : g.ids[0];
                 state.wtLastDiagKey = "";
@@ -2865,17 +3144,24 @@
             });
             lvlWrap.appendChild(fileRow);
 
-            // Row 2: Functions inside active File Group
-            const activeIds = byGroup.get(activeGroup) || [];
+            // Row 2: Functions inside active File
+            const activeIds = byGroup.get(activeGroupPath) || [];
             const funcRow = document.createElement("div");
             funcRow.className = "wt-diag-tab-row";
             funcRow.innerHTML = `<span class="wt-diag-row-lbl">函数</span>`;
+            const activePal = getWalkthroughFilePalette(activeGroupPath);
             activeIds.forEach((k) => {
               const chip = document.createElement("button");
+              chip.type = "button";
               chip.className = `wt-lvl-chip fn-chip ${k === activeDiagId ? "on" : ""}`;
               chip.dataset.diagId = k;
               chip.textContent = map[k].funcLabel || map[k].level || k;
-              chip.title = `${map[k].title || k}（只切右栏动画，不跳代码）`;
+              if (k === activeDiagId) {
+                chip.style.borderColor = activePal.color;
+                chip.style.color = activePal.color;
+                chip.style.background = activePal.soft;
+              }
+              chip.title = `${map[k].title || k}（只切右栏流程图，不跳代码）`;
               chip.onclick = () => {
                 state.wtManualDiagramId = k;
                 state.wtLastDiagKey = "";
@@ -2885,6 +3171,7 @@
             });
             if (state.wtManualDiagramId && state.wtManualDiagramId !== liveDiagId) {
               const backBtn = document.createElement("button");
+              backBtn.type = "button";
               backBtn.className = "wt-lvl-chip back-live";
               backBtn.textContent = "↩ 回到当前讲解";
               backBtn.onclick = () => {
@@ -2914,11 +3201,61 @@
         }
       }
 
+      // Render Root-to-Current Call Chain Strip (early branching near root, clean linear trail deeper!)
+      const ccBar = $("wtCallChainBar");
+      if (ccBar) {
+        const chain = diag.callChain || [];
+        if (chain.length > 0) {
+          ccBar.classList.add("show");
+          ccBar.innerHTML = `<div class="wt-cc-head"><span>🌳 从根到当前函数的调用链</span><span style="font-weight:500;">点击可看上游流程图</span></div>`;
+          const row = document.createElement("div");
+          row.className = "wt-cc-row";
+          chain.forEach((hop, hi) => {
+            if (hi > 0) {
+              const arr = document.createElement("span");
+              arr.className = "wt-cc-arrow";
+              arr.textContent = "→";
+              row.appendChild(arr);
+            }
+            const isCur = hi === chain.length - 1;
+            const makeNodeBtn = (label, diagTarget, cls) => {
+              const b = document.createElement("button");
+              b.type = "button";
+              b.className = `wt-cc-node ${cls}`;
+              b.textContent = label;
+              if (diagTarget && state.walkthrough?.diagrams?.[diagTarget]) {
+                b.title = `查看 ${label} 的流程图（只切右栏，不跳代码）`;
+                b.onclick = () => {
+                  state.wtManualDiagramId = diagTarget;
+                  state.wtLastDiagKey = "";
+                  renderWalkthroughDiagram();
+                };
+              }
+              return b;
+            };
+            if (hop.siblings && hop.siblings.length > 0) {
+              const fork = document.createElement("span");
+              fork.className = "wt-cc-fork";
+              hop.siblings.forEach((sib) => {
+                fork.appendChild(makeNodeBtn(sib.label, sib.diagId || "", "sib"));
+              });
+              fork.appendChild(makeNodeBtn(hop.label, hop.diagId || "", isCur ? "cur" : ""));
+              row.appendChild(fork);
+            } else {
+              row.appendChild(makeNodeBtn(hop.label, hop.diagId || "", isCur ? "cur" : ""));
+            }
+          });
+          ccBar.appendChild(row);
+        } else {
+          ccBar.classList.remove("show");
+          ccBar.innerHTML = "";
+        }
+      }
+
       const activeNodes = new Set(dStep?.activeNodes || []);
       const visitedNodes = new Set(dStep?.visitedNodes || []);
       const activeEdges = new Set(dStep?.activeEdges || []);
       if (!dStep && (diag.nodes || []).length > 0) {
-        // When user manually peeks at another level, show all nodes clearly so it's easy to read & click
         (diag.nodes || []).forEach((n) => visitedNodes.add(n.id));
       }
 
@@ -2928,13 +3265,19 @@
 
       const edgesSvg = (diag.edges || []).map((e) => {
         const isAct = activeEdges.has(e.id);
+        const isErr = e.kind === "error" || e.kind === "no";
+        const strokeAttr = isErr && isAct ? 'stroke="#ef4444"' : "";
         const particle = isAct
-          ? `<circle r="4.5" fill="#fbbf24" stroke="#ef4444" stroke-width="1.5"><animateMotion dur="1.3s" repeatCount="indefinite" path="${esc(e.d)}" /></circle>`
+          ? `<circle r="4.5" fill="${isErr ? "#ef4444" : "#fbbf24"}" stroke="#dc2626" stroke-width="1.4"><animateMotion dur="1.25s" repeatCount="indefinite" path="${esc(e.d)}" /></circle>`
+          : "";
+        const lblW = e.label ? Math.max(26, e.label.length * 10 + 12) : 0;
+        const lblSvg = e.label
+          ? `<rect x="${e.lx - lblW / 2}" y="${e.ly - 11}" width="${lblW}" height="15" rx="7" fill="var(--panel)" stroke="${isAct ? (isErr ? "#ef4444" : "#f59e0b") : "var(--border)"}" stroke-width="0.9" /><text x="${e.lx}" y="${e.ly}" class="wt-diag-edge-label ${isAct ? "active" : ""}">${esc(e.label)}</text>`
           : "";
         return `
-          <path id="wt-edge-${esc(e.id)}" d="${esc(e.d)}" class="wt-diag-edge ${isAct ? "active" : ""}" marker-end="url(#${isAct ? "wtArrowAct" : "wtArrowDim"})" />
+          <path id="wt-edge-${esc(e.id)}" d="${esc(e.d)}" class="wt-diag-edge ${isAct ? "active" : ""}" ${strokeAttr} ${e.dashed ? 'stroke-dasharray="5 4"' : ""} marker-end="url(#${isAct ? "wtArrowAct" : "wtArrowDim"})" />
           ${particle}
-          ${e.label ? `<text x="${e.lx}" y="${e.ly}" class="wt-diag-edge-label ${isAct ? "active" : ""}">${esc(e.label)}</text>` : ""}
+          ${lblSvg}
         `;
       }).join("");
 
@@ -2943,21 +3286,52 @@
         const isAct = activeNodes.has(n.id);
         const isVis = visitedNodes.has(n.id);
         const stCls = isAct ? "state-active" : isVis ? "state-visited" : "state-dim";
+        const shape = n.shape || "process";
+        const cx = n.x + n.w / 2;
+        const cy = n.y + n.h / 2;
+        const pulseDot = isAct
+          ? `<circle cx="${n.x + n.w - 14}" cy="${n.y + 14}" r="5" fill="#ef4444"><animate attributeName="r" values="4;7;4" dur="1.15s" repeatCount="indefinite" /><animate attributeName="opacity" values="1;0.4;1" dur="1.15s" repeatCount="indefinite" /></circle>`
+          : "";
+
+        if (shape === "diamond") {
+          const pts = `${cx},${n.y} ${n.x + n.w},${cy} ${cx},${n.y + n.h} ${n.x},${cy}`;
+          const tLines = String(n.title || "").split("\n").filter(Boolean);
+          const tStartY = tLines.length > 1 ? cy - 3 : cy + 4;
+          const tSvg = tLines.map((l, i) => `<tspan x="${cx}" dy="${i === 0 ? 0 : 14}">${esc(l)}</tspan>`).join("");
+          return `
+            <g class="wt-diag-node ${stCls}" data-jump-cue="${n.jumpCueIdx ?? ""}" data-switch-diag="${esc(n.switchDiag || "")}">
+              <polygon class="wt-node-card" points="${pts}" fill="${pal.fill}" stroke="${pal.stroke}" stroke-width="${isAct ? 3 : 1.8}" />
+              ${isAct ? `<circle cx="${cx}" cy="${n.y + 8}" r="4.5" fill="#ef4444"><animate attributeName="r" values="3.5;6.5;3.5" dur="1.15s" repeatCount="indefinite" /></circle>` : ""}
+              <text x="${cx}" y="${tStartY}" text-anchor="middle" font-size="11.8" font-weight="700" fill="var(--fg)">${tSvg}</text>
+            </g>
+          `;
+        }
+
+        if (shape === "pill") {
+          return `
+            <g class="wt-diag-node ${stCls}" data-jump-cue="${n.jumpCueIdx ?? ""}" data-switch-diag="${esc(n.switchDiag || "")}">
+              <rect class="wt-node-card" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${Math.round(n.h / 2)}" fill="${pal.fill}" stroke="${pal.stroke}" stroke-width="${isAct ? 3 : 1.8}" ${n.dashed ? 'stroke-dasharray="6 4"' : ""} />
+              ${pulseDot}
+              <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--fg)">${esc(n.title || "")}</text>
+            </g>
+          `;
+        }
+
+        const isErrBox = shape === "error";
         const subLines = String(n.sub || "").split("\n").filter(Boolean);
         const subTspans = subLines.map((line, li) =>
-          `<tspan x="${n.x + 14}" dy="${li === 0 ? 0 : 15}">${esc(line)}</tspan>`
+          `<tspan x="${n.x + 12}" dy="${li === 0 ? 0 : 14}">${esc(line)}</tspan>`
         ).join("");
-        const pulseDot = isAct
-          ? `<circle cx="${n.x + n.w - 15}" cy="${n.y + 16}" r="5.5" fill="#ef4444"><animate attributeName="r" values="4.5;7.5;4.5" dur="1.2s" repeatCount="indefinite" /><animate attributeName="opacity" values="1;0.45;1" dur="1.2s" repeatCount="indefinite" /></circle>`
-          : "";
+        const hasBadge = Boolean(n.badge);
+        const titleY = hasBadge ? n.y + 40 : n.y + 24;
+        const subY = hasBadge ? n.y + 56 : n.y + 40;
         return `
           <g class="wt-diag-node ${stCls}" data-jump-cue="${n.jumpCueIdx ?? ""}" data-switch-diag="${esc(n.switchDiag || "")}">
-            <rect class="wt-node-card" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="${pal.fill}" stroke="${pal.stroke}" stroke-width="${isAct ? 3 : 1.6}" ${n.dashed ? 'stroke-dasharray="6 4"' : ""} />
-            <rect x="${n.x + 12}" y="${n.y + 9}" width="${Math.min(n.w - 36, 198)}" height="19" rx="6" fill="${pal.badgeBg}" />
-            <text x="${n.x + 20}" y="${n.y + 22}" font-size="10.5" font-weight="700" fill="${pal.badgeFg}">${esc(n.badge || "")}</text>
+            <rect class="wt-node-card" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="10" fill="${isErrBox ? "rgba(239,68,68,0.07)" : pal.fill}" stroke="${isErrBox ? "#ef4444" : pal.stroke}" stroke-width="${isAct ? 2.8 : 1.5}" ${n.dashed || isErrBox ? 'stroke-dasharray="5 3"' : ""} />
+            ${hasBadge ? `<rect x="${n.x + 10}" y="${n.y + 7}" width="${Math.min(n.w - 28, 178)}" height="17" rx="5" fill="${pal.badgeBg}" /><text x="${n.x + 16}" y="${n.y + 19}" font-size="10" font-weight="700" fill="${pal.badgeFg}">${esc(n.badge)}</text>` : ""}
             ${pulseDot}
-            <text x="${n.x + 14}" y="${n.y + 44}" font-size="13" font-weight="700" fill="var(--fg)">${esc(n.title || "")}</text>
-            ${subTspans ? `<text x="${n.x + 14}" y="${n.y + 62}" font-size="10.8" fill="var(--muted)">${subTspans}</text>` : ""}
+            <text x="${n.x + 12}" y="${titleY}" font-size="12.2" font-weight="700" fill="var(--fg)">${esc(n.title || "")}</text>
+            ${subTspans ? `<text x="${n.x + 12}" y="${subY}" font-size="10.2" fill="var(--muted)">${subTspans}</text>` : ""}
           </g>
         `;
       }).join("");
@@ -3021,7 +3395,49 @@
               boxTitle: ptr.boxTitle || ptr.note || cue.label || "",
             }
           : { ...cue.anchor, boxTitle: cue.label || "" };
-        focusDiffAnchor(focusAnchor, true);
+        const sameFileInPlace =
+          !cueChanged &&
+          !forceFocus &&
+          state.activeDiffPath === cue.anchor.path &&
+          Boolean($("wtDrawBoxWrap")) &&
+          Boolean($("wtLaserDot"));
+        if (sameFileInPlace) {
+          state.highlightRange = {
+            path: focusAnchor.path,
+            startLine: focusAnchor.startLine || 1,
+            endLine: focusAnchor.endLine || focusAnchor.startLine || 1,
+            boxTitle: focusAnchor.boxTitle || "",
+          };
+          const box = $("diffScroll");
+          if (box) {
+            box.querySelectorAll('tr[data-wt-laser="true"]').forEach((tr) => {
+              tr.removeAttribute("data-wt-laser");
+              tr.removeAttribute("data-wt-laser-start");
+              tr.removeAttribute("data-wt-laser-end");
+            });
+            const sL = Number(ptr ? ptr.startLine : focusAnchor.startLine || 1);
+            const eL = Number(ptr ? ptr.endLine : focusAnchor.endLine || sL);
+            for (let l = sL; l <= eL; l++) {
+              const row = document.getElementById(`diff-ln-${l}`);
+              if (row) {
+                row.setAttribute("data-wt-laser", "true");
+                if (l === sL) row.setAttribute("data-wt-laser-start", "true");
+                if (l === eL) row.setAttribute("data-wt-laser-end", "true");
+              }
+            }
+            const firstEl = document.getElementById(`diff-ln-${sL}`);
+            if (firstEl) {
+              const bRect = box.getBoundingClientRect();
+              const rRect = firstEl.getBoundingClientRect();
+              if (rRect.top < bRect.top + 48 || rRect.bottom > bRect.bottom - 56) {
+                firstEl.scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+            }
+          }
+          positionRedLaserDot();
+        } else {
+          focusDiffAnchor(focusAnchor, true);
+        }
         if (cueChanged || forceFocus) {
           if (state.activeTab === "breakdown" && typeof cue.phaseIdx === "number") {
             state.selectedPhaseIdx = cue.phaseIdx;
@@ -3090,6 +3506,7 @@
           state.wtWaitingNext = true;
           try { audio.currentTime = Math.max(curCue.startSec, curCue.endSec - 0.03); } catch {}
           setStatus(`⏸ 第 ${curIdx + 1}/${cues.length} 幕讲完已暂停，看完代码后点「看完了，下一幕」或按 Space 继续`);
+          positionRedLaserDot();
           renderWalkthroughBar();
           return;
         }
@@ -3314,7 +3731,9 @@
       for (const r of state.bundle?.riskRadar || []) {
         for (const a of r.anchors || []) pushBlock(a, r.color || "rose", r.title);
       }
-      if (hl) {
+      // In Walkthrough mode, omit static permanent highlight boxes — the animated draw-on SVG box draws when speaking starts & disappears when done!
+      const inWtDrawMode = Boolean(state.wtBarOpen && state.walkthrough);
+      if (hl && !inWtDrawMode) {
         const lnLabel = hl.endLine && Number(hl.endLine) !== Number(hl.startLine)
           ? `L${hl.startLine}-L${hl.endLine}`
           : `L${hl.startLine}`;
@@ -3325,6 +3744,9 @@
           title: hl.boxTitle ? `框中选中：${hl.boxTitle} (${lnLabel})` : `框中选中 ${lnLabel}`,
           lit: true
         });
+      }
+      if (inWtDrawMode) {
+        blocks.length = 0;
       }
 
       // Compute available newLine numbers in this diff so start/end borders close cleanly on visible lines!
@@ -3521,7 +3943,7 @@
             );
           }
         }
-        box.innerHTML = `<table class="${tblCls}"><colgroup><col style="width:44px"><col style="width:calc(50% - 44px)"><col style="width:44px"><col style="width:calc(50% - 44px)"></colgroup><tbody>${rowsHtml.join("")}</tbody></table><div id="wtLaserDot" class="wt-red-dot"><span class="wt-red-dot-ring"></span><span class="wt-red-dot-core"></span></div>`;
+        box.innerHTML = `<table class="${tblCls}"><colgroup><col style="width:44px"><col style="width:calc(50% - 44px)"><col style="width:44px"><col style="width:calc(50% - 44px)"></colgroup><tbody>${rowsHtml.join("")}</tbody></table><div id="wtDrawBoxWrap" class="wt-draw-box-wrap"><span id="wtDrawBoxTag" class="wt-draw-box-tag"></span><svg class="wt-draw-box-svg"><rect id="wtDrawBoxRect" class="wt-draw-box-rect" x="1.5" y="1.5" width="10" height="10" /></svg></div><div id="wtLaserDot" class="wt-red-dot"><span class="wt-red-dot-ring"></span><span class="wt-red-dot-core"></span></div>`;
       } else {
         for (const ln of file.lines || []) {
           if (ln.type === "hunk") {
@@ -3550,7 +3972,7 @@
             `</tr>`
           );
         }
-        box.innerHTML = `<table class="${tblCls}"><colgroup><col style="width:46px"><col style="width:46px"><col></colgroup><tbody>${rowsHtml.join("")}</tbody></table><div id="wtLaserDot" class="wt-red-dot"><span class="wt-red-dot-ring"></span><span class="wt-red-dot-core"></span></div>`;
+        box.innerHTML = `<table class="${tblCls}"><colgroup><col style="width:46px"><col style="width:46px"><col></colgroup><tbody>${rowsHtml.join("")}</tbody></table><div id="wtDrawBoxWrap" class="wt-draw-box-wrap"><span id="wtDrawBoxTag" class="wt-draw-box-tag"></span><svg class="wt-draw-box-svg"><rect id="wtDrawBoxRect" class="wt-draw-box-rect" x="1.5" y="1.5" width="10" height="10" /></svg></div><div id="wtLaserDot" class="wt-red-dot"><span class="wt-red-dot-ring"></span><span class="wt-red-dot-core"></span></div>`;
       }
 
       box.querySelectorAll("td[data-click-ln]").forEach((td) => {
@@ -3561,6 +3983,7 @@
         };
       });
 
+      state.wtLastBoxKey = "";
       positionRedLaserDot();
 
       if (shouldScroll && hl) {
@@ -3569,6 +3992,80 @@
         if (focusEl) {
           focusEl.scrollIntoView({ behavior: "smooth", block: "center" });
         }
+      }
+    }
+
+    function positionAnimatedCodeBox(cue, ptr) {
+      const box = $("diffScroll");
+      const wrap = $("wtDrawBoxWrap");
+      const rectEl = $("wtDrawBoxRect");
+      const tagEl = $("wtDrawBoxTag");
+      if (!box || !wrap || !rectEl) return;
+      const audio = $("wtAudio");
+      const finished = Boolean(
+        !cue ||
+        !ptr ||
+        ptr.hideBox ||
+        !state.wtBarOpen ||
+        !state.wtSpotlight ||
+        cue.anchor?.path !== state.activeDiffPath ||
+        state.wtWaitingNext ||
+        audio?.ended ||
+        (audio && !audio.paused && audio.currentTime >= Number(cue.endSec ?? 99999) - 0.14)
+      );
+      if (finished) {
+        wrap.classList.remove("visible");
+        state.wtLastBoxKey = "";
+        return;
+      }
+      const bStart = Number(ptr.boxStartLine ?? ptr.startLine ?? cue.anchor?.startLine ?? 1);
+      const bEnd = Number(ptr.boxEndLine ?? ptr.endLine ?? bStart);
+      let firstRow = null;
+      let lastRow = null;
+      for (let l = bStart; l <= bEnd; l++) {
+        const el = document.getElementById(`diff-ln-${l}`);
+        if (el) {
+          if (!firstRow) firstRow = el;
+          lastRow = el;
+        }
+      }
+      if (!firstRow || !lastRow) {
+        wrap.classList.remove("visible");
+        state.wtLastBoxKey = "";
+        return;
+      }
+      const boxRect = box.getBoundingClientRect();
+      const firstCell = state.diffLayout === "split" ? (firstRow.children[2] || firstRow) : (firstRow.children[1] || firstRow);
+      const lastCell = state.diffLayout === "split" ? (lastRow.children[3] || lastRow) : (lastRow.children[2] || lastRow);
+      const r1 = firstCell.getBoundingClientRect();
+      const r2 = lastCell.getBoundingClientRect();
+      const padX = 4;
+      const padY = 2;
+      const left = Math.max(2, Math.round(r1.left - boxRect.left + box.scrollLeft - padX));
+      const top = Math.max(2, Math.round(r1.top - boxRect.top + box.scrollTop - padY));
+      const rightEdge = Math.max(r2.right, r1.right) - boxRect.left + box.scrollLeft - 8;
+      const width = Math.max(120, Math.round(rightEdge - left));
+      const height = Math.max(24, Math.round(r2.bottom - r1.top + padY * 2));
+      const perim = Math.ceil(2 * (width + height) + 20);
+      wrap.style.left = `${left}px`;
+      wrap.style.top = `${top}px`;
+      wrap.style.width = `${width}px`;
+      wrap.style.height = `${height}px`;
+      wrap.style.setProperty("--box-perim", String(perim));
+      rectEl.setAttribute("width", String(Math.max(4, width - 3)));
+      rectEl.setAttribute("height", String(Math.max(4, height - 3)));
+      const label = ptr.boxTitle || ptr.note || cue.label || "";
+      if (tagEl) {
+        tagEl.textContent = label ? `框中选中：${label}` : "";
+        tagEl.style.display = label ? "" : "none";
+      }
+      const boxKey = `${cue.anchor.path}|${bStart}|${bEnd}|${label}|${state.wtActiveCueIdx}`;
+      wrap.classList.add("visible");
+      if (state.wtLastBoxKey !== boxKey) {
+        state.wtLastBoxKey = boxKey;
+        wrap.classList.remove("animate");
+        void wrap.offsetWidth;
+        wrap.classList.add("animate");
       }
     }
 
@@ -3582,9 +4079,11 @@
           : null;
       if (!cue || !cue.anchor || cue.anchor.path !== state.activeDiffPath) {
         dot.classList.remove("visible");
+        positionAnimatedCodeBox(null, null);
         return;
       }
       const ptr = getActiveWalkthroughPointer(cue);
+      positionAnimatedCodeBox(cue, ptr);
       const startL = Number(ptr ? ptr.startLine : cue.anchor.startLine || 1);
       const endL = Number(ptr ? ptr.endLine : cue.anchor.endLine || startL);
       // Smoothly glide the red dot line-by-line across [startL..endL] as the current clause plays!
@@ -4958,6 +5457,7 @@
       audio.addEventListener("ended", () => {
         if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
         state.wtWaitingNext = false;
+        positionRedLaserDot();
         renderWalkthroughBar();
         setStatus("✅ 语音导读播放完毕，可点击进度条任意分段或流程图卡片回听。");
       });
