@@ -1026,8 +1026,8 @@
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
     }
     .wt-diag-svg-box svg {
-      width: auto;
-      height: auto;
+      width: 100%;
+      height: 100%;
       max-width: 100%;
       max-height: 100%;
       display: block;
@@ -1036,6 +1036,64 @@
     .wt-diag-svg-box svg text,
     .wt-diag-svg-box svg tspan {
       font-family: var(--font-sans);
+    }
+    @media (min-width: 1680px) {
+      main {
+        grid-template-columns: clamp(290px, 18vw, 350px) minmax(620px, 1.12fr) clamp(540px, 34vw, 720px);
+      }
+      header { padding: 10px 18px; }
+      .brand { font-size: 14.5px; gap: 10px; }
+      #showcaseTitleBadge { flex: 0 1 680px !important; font-size: 13.5px !important; }
+      #gitcodePrLink { font-size: 12.5px !important; padding: 5px 13px !important; }
+      .tabs-bar { padding: 7px 18px; }
+      .tab-btn { font-size: 12.5px; padding: 6px 12px; }
+      .left-files-list { max-height: 340px; padding: 6px 8px; gap: 4px; }
+      .left-files-head { font-size: 12.5px; padding: 8px 12px; }
+      .lf-item { padding: 6px 9px; }
+      .lf-name { font-size: 12.5px; }
+      .lf-dir { font-size: 10.5px; }
+      .lf-stats { font-size: 11px; }
+      .left-nav-scroll { padding: 12px; }
+      .node-item { padding: 8px 10px; }
+      .node-meta { font-size: 11.5px; }
+      .node-title { font-size: 13px; }
+      .diff-topbar { padding: 8px 14px; }
+      .diff-scroll { font-size: 13.5px; line-height: 1.58; }
+      td.ln { width: 54px; }
+      .wt-bar { padding: 10px 16px; gap: 8px; }
+      .wt-subtitle-row { padding: 8px 12px; }
+      .wt-subtitle-text { font-size: 14.5px; line-height: 1.55; }
+      .wt-diagram-stage { padding: 16px 22px 14px; gap: 12px; }
+      .wt-diag-title { font-size: 16px; }
+      .wt-diag-sub { font-size: 12.5px; }
+      .wt-lvl-chip { font-size: 11.5px; padding: 3px 9px; }
+      .wt-diag-svg-box { padding: 14px; }
+      .wt-diag-caption { font-size: 13.5px; padding: 10px 16px; }
+    }
+    @media (min-width: 2100px) {
+      main {
+        grid-template-columns: clamp(350px, 16vw, 410px) minmax(760px, 1.05fr) clamp(700px, 36vw, 940px);
+      }
+      header { padding: 11px 22px; }
+      .brand { font-size: 15.5px; }
+      #showcaseTitleBadge { flex: 0 1 920px !important; font-size: 14.5px !important; }
+      #gitcodePrLink { font-size: 13px !important; padding: 6px 15px !important; }
+      button, select { font-size: 13px; }
+      .tab-btn { font-size: 13.5px; padding: 7px 14px; }
+      .left-files-list { max-height: 420px; }
+      .lf-name { font-size: 13.5px; }
+      .lf-dir { font-size: 11px; }
+      .node-title { font-size: 14px; }
+      .diff-scroll { font-size: 15px; line-height: 1.62; }
+      td.ln { width: 60px; }
+      .wt-bar { padding: 12px 20px; gap: 10px; }
+      .wt-subtitle-text { font-size: 16px; line-height: 1.6; }
+      .wt-diagram-stage { padding: 18px 26px 16px; gap: 14px; }
+      .wt-diag-title { font-size: 18px; }
+      .wt-diag-sub { font-size: 13.5px; }
+      .wt-lvl-chip { font-size: 12.5px; padding: 4px 11px; }
+      .wt-diag-svg-box { padding: 18px; }
+      .wt-diag-caption { font-size: 14.5px; padding: 11px 18px; }
     }
     @media (max-width: 1440px) and (min-width: 860px) {
       .diff-topbar .hint { display: none; }
