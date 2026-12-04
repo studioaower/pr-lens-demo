@@ -3,7 +3,7 @@
   "changeId": "2026-11-27-pooled-kv-migration",
   "title": "池化 KV 数据迁移特性（右栏分层动画 + 激光笔代码 + 大白话精讲）",
   "audioFile": "2026-11-27-pooled-kv-migration.mp3",
-  "durationSec": 258.753,
+  "durationSec": 1006.405,
   "diagram": null,
   "diagrams": {
     "overview": {
@@ -34,7 +34,7 @@
           "title": "入口 prestop.py → 底层 migration.py",
           "sub": "先停派新活、等手头算完、再带 POD_UID 抢锁落盘搬走 KV",
           "color": "emerald",
-          "jumpCueIdx": 2
+          "jumpCueIdx": 5
         },
         {
           "id": "s2",
@@ -46,7 +46,7 @@
           "title": "入口 controller_api.py → scale_in_migration.py",
           "sub": "反查 K8s 剔除同批缩容节点，挑出同池兼容的存活新家",
           "color": "blue",
-          "jumpCueIdx": 12
+          "jumpCueIdx": 24
         },
         {
           "id": "s3",
@@ -58,7 +58,7 @@
           "title": "入口 evacuate_instance → stop_original_member",
           "sub": "整实例故障时多卡并发抢救，409 验身份绝不误杀新 Pod",
           "color": "amber",
-          "jumpCueIdx": 17
+          "jumpCueIdx": 40
         },
         {
           "id": "guard",
@@ -70,7 +70,7 @@
           "title": "query_drain 拦截伪成功 · cancel_drain 超时清理",
           "sub": "",
           "color": "violet",
-          "jumpCueIdx": 21
+          "jumpCueIdx": 38
         }
       ],
       "edges": [
@@ -120,7 +120,7 @@
           "title": "检查环境变量 + controller 配置开关",
           "sub": "没开就直接按老逻辑退出；开了才拿到 30 秒迁移预算",
           "color": "violet",
-          "jumpCueIdx": 3
+          "jumpCueIdx": 5
         },
         {
           "id": "step1",
@@ -132,7 +132,7 @@
           "title": "send_pause() 告诉集群“我要下班了”",
           "sub": "通知调度器把本节点摘出流量池，别再派新的推理请求过来",
           "color": "emerald",
-          "jumpCueIdx": 4
+          "jumpCueIdx": 6
         },
         {
           "id": "step2",
@@ -144,7 +144,7 @@
           "title": "wait_for_engine_drain() 盯引擎指标排空",
           "sub": "老用户问到一半的请求必须算完，确认正在跑的任务归零",
           "color": "blue",
-          "jumpCueIdx": 5
+          "jumpCueIdx": 7
         },
         {
           "id": "step3",
@@ -156,7 +156,7 @@
           "title": "wait_for_scale_in_drain(POD_UID)",
           "sub": "带上本容器唯一 POD_UID 请求 NodeManager 搬走 KV\n防止地址已被新容器复用导致误伤；搬完才允许退出",
           "color": "amber",
-          "jumpCueIdx": 6
+          "jumpCueIdx": 8
         }
       ],
       "edges": [
@@ -196,10 +196,10 @@
           "w": 380,
           "h": 82,
           "badge": "🌐 API 边界",
-          "title": "migration_api.py · prepare_exit & 409 守卫",
-          "sub": "先核对 POD_UID（不符直接 409）；丢进线程池不卡死主循环",
+          "title": "1. 接电话：prepare_exit()",
+          "sub": "接听 prestop.py L395 POST 请求\n验身份证 → 调 prepare_local_exit()",
           "color": "blue",
-          "jumpCueIdx": 7
+          "jumpCueIdx": 14
         },
         {
           "id": "inv",
@@ -208,10 +208,10 @@
           "w": 380,
           "h": 82,
           "badge": "🔍 活体双检",
-          "title": "drain_inventory() 查两遍存储进程",
-          "sub": "查库存前后各读一次 (process, rank)，防后台进程中途换壳",
+          "title": "3. 搬前盘点：查两遍进程号",
+          "sub": "确认底层缓存子进程没中途重启换壳\n保证搬走的 KV 清单真实有效",
           "color": "emerald",
-          "jumpCueIdx": 9
+          "jumpCueIdx": 34
         },
         {
           "id": "lock",
@@ -220,10 +220,10 @@
           "w": 380,
           "h": 92,
           "badge": "🔒 单机抢锁 + 落盘",
-          "title": "submit_directed_drain + _create_record",
-          "sub": "先抢 submission_guard 锁，再用 O_EXCL + fsync 写意图文件\n缩容与故障并发撞车时，只有第一个能建文件发车",
+          "title": "2. 拿到新家 → 上锁落盘发车",
+          "sub": "总调度返回安全目标后，上锁 + fsync 登记\n防止缩容与故障恢复重复搬两遍",
           "color": "amber",
-          "jumpCueIdx": 10
+          "jumpCueIdx": 33
         },
         {
           "id": "dedup",
@@ -232,10 +232,10 @@
           "w": 380,
           "h": 92,
           "badge": "♻️ 复用与冻结",
-          "title": "_exit_receipt_or_reject() 幂等兜底",
-          "sub": "后来者见已有记录直接复用原回执；\n若明确拒单则写冻结记录，挡住后续恢复请求乱重发",
+          "title": "4. 严格验货 & 超时清理",
+          "sub": "query_drain 拦截假成功（有失败块判失败）\n超时后由 cancel_drain 后台清理",
           "color": "violet",
-          "jumpCueIdx": 11
+          "jumpCueIdx": 37
         }
       ],
       "edges": [
@@ -278,7 +278,7 @@
           "title": "controller_api.py · _plan_provider_exit",
           "sub": "接退场节点求助，核验 source_ip / UID 后丢进线程池规划",
           "color": "blue",
-          "jumpCueIdx": 13
+          "jumpCueIdx": 24
         },
         {
           "id": "plan",
@@ -290,7 +290,7 @@
           "title": "kv_migration_service · plan_provider_exit",
           "sub": "锁死 30 秒截止时间，先筛出同缓存池、版本兼容的跨实例节点",
           "color": "emerald",
-          "jumpCueIdx": 14
+          "jumpCueIdx": 26
         },
         {
           "id": "ing",
@@ -302,7 +302,7 @@
           "title": "scale_in_migration · ScaleInIngress.resolve",
           "sub": "多机推理实例缩容时各卡退出步调不同，按 UID 对齐同代成员",
           "color": "amber",
-          "jumpCueIdx": 15
+          "jumpCueIdx": 29
         },
         {
           "id": "k8s",
@@ -314,7 +314,7 @@
           "title": "retained_scale_in_targets() 踢掉下线邻居",
           "sub": "直连 K8s API 反查工作负载状态：\n❌ 同批也要缩掉的副本踢出名单 · ✅ 只留稳稳存活的新家",
           "color": "rose",
-          "jumpCueIdx": 16
+          "jumpCueIdx": 30
         }
       ],
       "edges": [
@@ -357,7 +357,7 @@
           "title": "evacuate_instance() 线程池并行撤离",
           "sub": "所有源节点共用 30s 截止时间并发抢救，到点放行不拖慢恢复",
           "color": "amber",
-          "jumpCueIdx": 18
+          "jumpCueIdx": 42
         },
         {
           "id": "recheck",
@@ -369,7 +369,7 @@
           "title": "evacuate_provider + recheck_targets",
           "sub": "发车前一刻再确认目标还活着，踢掉刚挂的节点，严守 deadline",
           "color": "blue",
-          "jumpCueIdx": 19
+          "jumpCueIdx": 43
         },
         {
           "id": "stop409",
@@ -381,7 +381,7 @@
           "title": "stop_original_member() 带旧身份停机",
           "sub": "如果对端回 409 且 X-Motor-Pod-UID 变了，\n说明新容器已顶上这个地址 → 直接跳过绝不误杀",
           "color": "rose",
-          "jumpCueIdx": 20
+          "jumpCueIdx": 44
         },
         {
           "id": "final",
@@ -393,7 +393,7 @@
           "title": "query_drain() + cancel_drain()",
           "sub": "底层报 done 但有 failed/oom/skipped 残留 → 强制降级失败；\n超时立刻发 cancel_drain 后台清理，不留烂尾任务",
           "color": "violet",
-          "jumpCueIdx": 21
+          "jumpCueIdx": 38
         }
       ],
       "edges": [
@@ -429,17 +429,22 @@
     "topP": 0.55,
     "speed": 0.96,
     "targetLufs": -16.0,
-    "measuredOutputI": "-16.00",
+    "measuredOutputI": "-16.01",
     "sampleRate": 44100,
     "channels": 1
   },
   "cues": [
     {
       "id": "cue-01",
-      "mode": "code",
+      "mode": "diagram",
       "diagramId": "overview",
-      "section": "总览 · 为什么做",
-      "label": "全局总览 · 解决什么痛点",
+      "chapter": "第 1 章 · 全局总览",
+      "chapterFile": "架构背景",
+      "funcTitle": "1.1 痛点与两条路线",
+      "calledFrom": "阅读起点",
+      "stepTitle": "1.1.1 为什么做：防 KV 缓存清空重算",
+      "section": "1. 总览 · 为什么做",
+      "label": "1.1.1 为什么做：防止 KV 缓存直接清空",
       "subtitle": "先看右边的总框架图。以前推理节点缩容或者出故障时，内存池里的 KV 缓存会直接清空，后面重新算一遍非常慢。",
       "spoken": "先看右边的总框架图。以前推理节点缩容或者出故障时，内存池里的 KV 缓存会直接清空，后面重新算一遍非常慢。",
       "startSec": 0.25,
@@ -448,8 +453,7 @@
         "path": "examples/deployer/prestop/prestop.py",
         "side": "RIGHT",
         "startLine": 459,
-        "endLine": 501,
-        "symbol": "main"
+        "endLine": 501
       },
       "pointers": [],
       "diagramSteps": [
@@ -461,37 +465,41 @@
           "visitedNodes": [],
           "activeEdges": [],
           "clause": "以前推理节点缩容或者出故障时，内存池里的 KV 缓存会直接清空",
-          "caption": "先看右边总图建立心智模型；按键盘 E 可随时暂停并写疑问交给 AI 修改",
+          "caption": "核心痛点：节点缩容或故障会清空 KV 缓存，重新算首字延迟飙升",
           "startSec": 0.3,
           "endSec": 11.013
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
       "nodeId": null
     },
     {
       "id": "cue-02",
-      "mode": "code",
+      "mode": "diagram",
       "diagramId": "overview",
-      "section": "总览 · 三大阶段",
-      "label": "全局总览 · 分成哪三大阶段",
-      "subtitle": "所以整个改动分成了三个阶段：第一阶段单机安全退场，第二阶段控制面选新家，第三阶段故障并发撤离，最后统一做兜底。",
-      "spoken": "所以整个改动分成了三个阶段。第一阶段，单机安全退场。第二阶段，控制面挑选新家。第三阶段，故障并发撤离，最后再统一做兜底。",
-      "startSec": 11.663,
-      "endSec": 24.52,
+      "chapter": "第 1 章 · 全局总览",
+      "chapterFile": "架构背景",
+      "funcTitle": "1.1 痛点与两条路线",
+      "calledFrom": "阅读起点",
+      "stepTitle": "1.1.2 三个角色与两条搬家路线",
+      "section": "1. 总览 · 角色与路线",
+      "label": "1.1.2 三个角色 + 两条搬家路线",
+      "subtitle": "整个改动里你只要记住三个角色：干活的推理容器、守在每台机器上的本地管家，以及站在上帝视角的集群总调度。搬家一共走两条路：路线一是礼貌的主动缩容，路线二是机器突发故障时的并发抢救。下面我们按真实调用链，从总开关开始一步步带读。",
+      "spoken": "整个改动里你只要记住三个角色，干活的推理容器、守在每台机器上的本地管家，以及站在上帝视角的集群总调度。搬家一共走两条路，路线一是礼貌的主动缩容，路线二是机器突发故障时的并发抢救。下面我们按真实调用链，从总开关开始一步步带读。",
+      "startSec": 11.463,
+      "endSec": 35.211,
       "anchor": {
         "path": "examples/deployer/prestop/prestop.py",
         "side": "RIGHT",
         "startLine": 459,
-        "endLine": 501,
-        "symbol": "main"
+        "endLine": 501
       },
       "pointers": [],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.002,
           "activeNodes": [
             "s1"
           ],
@@ -501,13 +509,13 @@
           "activeEdges": [
             "e1"
           ],
-          "clause": "第一阶段单机安全退场",
-          "caption": "阶段 1：容器缩容前把唯一 KV 副本交出去，防重发",
-          "startSec": 11.713,
-          "endSec": 17.173
+          "clause": "路线一是礼貌的主动缩容",
+          "caption": "路线一：容器下班 → 通知本地管家 → 找总调度挑新家 → 搬家验货",
+          "startSec": 11.513,
+          "endSec": 19.416
         },
         {
-          "atRatio": 0.429,
+          "atRatio": 0.335,
           "activeNodes": [
             "s2"
           ],
@@ -518,15 +526,16 @@
           "activeEdges": [
             "e2"
           ],
-          "clause": "第二阶段控制面选新家",
-          "caption": "阶段 2：控制面反查 K8s，挑出安全存活的新家",
-          "startSec": 17.173,
-          "endSec": 20.123
+          "clause": "站在上帝视角的集群总调度",
+          "caption": "集群总调度掌握全局，负责选出安全不重叠的新家",
+          "startSec": 19.416,
+          "endSec": 27.073
         },
         {
-          "atRatio": 0.658,
+          "atRatio": 0.657,
           "activeNodes": [
-            "s3"
+            "s3",
+            "guard"
           ],
           "visitedNodes": [
             "pain",
@@ -534,34 +543,16 @@
             "s2"
           ],
           "activeEdges": [
-            "e3"
-          ],
-          "clause": "第三阶段故障并发撤离",
-          "caption": "阶段 3：整实例故障时多卡并发抢救，409 防误杀",
-          "startSec": 20.123,
-          "endSec": 22.463
-        },
-        {
-          "atRatio": 0.84,
-          "activeNodes": [
-            "guard"
-          ],
-          "visitedNodes": [
-            "pain",
-            "s1",
-            "s2",
-            "s3"
-          ],
-          "activeEdges": [
+            "e3",
             "e4"
           ],
-          "clause": "最后统一做兜底",
-          "caption": "统一兜底：拦截伪成功，超时后台取消",
-          "startSec": 22.463,
-          "endSec": 24.52
+          "clause": "路线二是机器突发故障时的并发抢救",
+          "caption": "路线二：突发故障 → 总调度直接出手并发抢救与统一兜底",
+          "startSec": 27.073,
+          "endSec": 35.211
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
       "nodeId": null
@@ -569,19 +560,215 @@
     {
       "id": "cue-03",
       "mode": "code",
+      "diagramId": "overview",
+      "chapter": "第 2 章 · controller.py（总开关）",
+      "chapterFile": "motor/config/controller.py",
+      "funcTitle": "2.1 容错配置项定义",
+      "calledFrom": "整个特性的全局总阀门",
+      "stepTitle": "2.1.1 三个开关默认关闭，零侵入兼容旧版",
+      "section": "2. controller.py · 开关定义",
+      "label": "2.1.1 三个新配置项（默认全关）",
+      "subtitle": "正式进业务前，先花半分钟看总开关文件 controller.py。第 191 到 195 行新增了三个配置：总开关 enable_kv_migration、故障重配置开关，以及默认三十秒的迁移限时。两个开关默认都是关闭的，确保老集群升级后零影响。",
+      "spoken": "正式进业务前，先花半分钟看总开关文件 controller 点 py。第一百九十一到一百九十五行新增了三个配置，总开关、故障重配置开关，以及默认三十秒的迁移限时。两个开关默认都是关闭的，确保老集群升级后零影响。",
+      "startSec": 35.761,
+      "endSec": 55.84,
+      "anchor": {
+        "path": "motor/config/controller.py",
+        "side": "RIGHT",
+        "startLine": 190,
+        "endLine": 197
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 191,
+          "endLine": 193,
+          "clause": "总开关 enable_kv_migration、故障重配置开关",
+          "note": "两个迁移开关默认均为 False",
+          "startSec": 35.811,
+          "endSec": 48.719
+        },
+        {
+          "atRatio": 0.645,
+          "startLine": 195,
+          "endLine": 195,
+          "clause": "默认三十秒的迁移限时",
+          "note": "默认限时 kv_migration_timeout_sec = 30.0",
+          "startSec": 48.719,
+          "endSec": 55.84
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "s1"
+          ],
+          "visitedNodes": [
+            "pain"
+          ],
+          "activeEdges": [
+            "e1"
+          ],
+          "clause": "两个开关默认都是关闭的，确保老集群升级后零影响",
+          "caption": "全局阀门：默认关闭零风险，显式开启后才激活迁移",
+          "startSec": 35.811,
+          "endSec": 55.84
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-04",
+      "mode": "code",
+      "diagramId": "overview",
+      "chapter": "第 2 章 · controller.py（总开关）",
+      "chapterFile": "motor/config/controller.py",
+      "funcTitle": "2.2 配置合法性校验",
+      "calledFrom": "加载配置文件时自动校验",
+      "stepTitle": "2.2.1 拦截非法类型与 1-600 秒越界超时",
+      "section": "2. controller.py · 参数校验",
+      "label": "2.2.1 校验布尔类型与 [1, 600] 超时范围",
+      "subtitle": "配置写错了怎么办？看第 412 行和第 456 行：如果开关不是布尔值，或者超时时间不在一秒到六百秒之间，启动校验就会直接报错拦住，防止配个零秒或者负数把线上搞崩。",
+      "spoken": "配置写错了怎么办？看第四百一十二行和第四百五十六行，如果开关不是布尔值，或者超时时间不在一秒到六百秒之间，启动校验就会直接报错拦住，防止配个零秒或者负数把线上搞崩。",
+      "startSec": 56.29,
+      "endSec": 73.139,
+      "anchor": {
+        "path": "motor/config/controller.py",
+        "side": "RIGHT",
+        "startLine": 412,
+        "endLine": 460
+      },
+      "pointers": [
+        {
+          "atRatio": 0.003,
+          "startLine": 412,
+          "endLine": 415,
+          "clause": "如果开关不是布尔值",
+          "note": "校验迁移开关必须是 bool",
+          "startSec": 56.34,
+          "endSec": 63.77
+        },
+        {
+          "atRatio": 0.444,
+          "startLine": 456,
+          "endLine": 458,
+          "clause": "或者超时时间不在一秒到六百秒之间，启动校验就会直接报错拦住",
+          "note": "限时必须在 [1, 600] 秒范围内",
+          "startSec": 63.77,
+          "endSec": 73.139
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.003,
+          "activeNodes": [
+            "s1"
+          ],
+          "visitedNodes": [
+            "pain"
+          ],
+          "activeEdges": [
+            "e1"
+          ],
+          "clause": "超时时间不在一秒到六百秒之间，启动校验就会直接报错拦住",
+          "caption": "启动校验：严控超时范围 [1, 600]s，杜绝误配",
+          "startSec": 56.34,
+          "endSec": 73.139
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-05",
+      "mode": "code",
+      "diagramId": "overview",
+      "chapter": "第 2 章 · controller.py（总开关）",
+      "chapterFile": "motor/config/controller.py",
+      "funcTitle": "2.3 def reload()",
+      "calledFrom": "运行中热重载配置文件时调用",
+      "stepTitle": "2.3.1 热重载锁死启动时的总开关，防路由不一致",
+      "section": "2. controller.py · 热重载防坑",
+      "label": "2.3.1 reload() 锁死启动时总开关",
+      "subtitle": "还有一个很细心的设计在第 479 行 reload 函数里。因为迁移路由只在服务启动时装配一次，如果运行中途热改配置把总开关打开，路由其实根本没挂上。所以第 483 行热重载时故意锁死了启动时的总开关状态，绝不让配置和实际路由脱节。",
+      "spoken": "还有一个很细心的设计在第四百七十九行 reload 函数里。因为迁移路由只在服务启动时装配一次，如果运行中途热改配置把总开关打开，路由其实根本没挂上。所以第四百八十三行热重载时故意锁死了启动时的总开关状态，绝不让配置和实际路由脱节。",
+      "startSec": 73.539,
+      "endSec": 95.953,
+      "anchor": {
+        "path": "motor/config/controller.py",
+        "side": "RIGHT",
+        "startLine": 479,
+        "endLine": 486
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 479,
+          "endLine": 479,
+          "clause": "还有一个很细心的设计在第 479 行 reload 函数里",
+          "note": "函数声明 def reload()",
+          "startSec": 73.589,
+          "endSec": 86.987
+        },
+        {
+          "atRatio": 0.6,
+          "startLine": 482,
+          "endLine": 484,
+          "clause": "第 483 行热重载时故意锁死了启动时的总开关状态",
+          "note": "传入 startup_kv_migration 锁死开关",
+          "startSec": 86.987,
+          "endSec": 95.953
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "s1"
+          ],
+          "visitedNodes": [
+            "pain"
+          ],
+          "activeEdges": [
+            "e1"
+          ],
+          "clause": "热重载时故意锁死了启动时的总开关状态",
+          "caption": "热重载保护：避免配置与已挂载路由状态脱节",
+          "startSec": 73.589,
+          "endSec": 95.953
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-06",
+      "mode": "code",
       "diagramId": "stage1_prestop",
-      "section": "阶段 1 · 入口 prestop.py",
-      "label": "阶段 1 入口 · 开关门禁",
-      "subtitle": "现在进入第一阶段，右边已经切成了入口文件 prestop.py 的三步动画。main 函数开头先看两个开关有没有打开，确认要保缓存才拿到三十秒预算。",
+      "chapter": "第 3 章 · prestop.py（容器下班）",
+      "chapterFile": "examples/deployer/prestop/prestop.py",
+      "funcTitle": "3.1 def main()",
+      "calledFrom": "K8s 缩容前自动执行 preStop Hook",
+      "stepTitle": "3.1.1 双开关门禁 & 领 30s 预算",
+      "section": "3. prestop.py · main()",
+      "label": "3.1.1 开关门禁与 30s 预算",
+      "subtitle": "现在进入第一阶段，右边已经切成了入口文件 prestop.py 的三步动画。main 函数开头先看这两个开关有没有打开，确认要保住缓存才拿到三十秒预算。",
       "spoken": "现在进入第一阶段，右边已经切成了入口文件 prestop 点 py 的三步动画。main 函数开头先看这两个开关有没有打开，确认要保住缓存才拿到三十秒预算。",
-      "startSec": 25.37,
-      "endSec": 38.865,
+      "startSec": 96.453,
+      "endSec": 110.047,
       "anchor": {
         "path": "examples/deployer/prestop/prestop.py",
         "side": "RIGHT",
         "startLine": 431,
-        "endLine": 501,
-        "symbol": "main"
+        "endLine": 463
       },
       "pointers": [
         {
@@ -590,17 +777,17 @@
           "endLine": 431,
           "clause": "右边已经切成了入口文件 prestop.py 的三步动画",
           "note": "函数声明 def main():",
-          "startSec": 25.42,
-          "endSec": 32.33
+          "startSec": 96.503,
+          "endSec": 103.493
         },
         {
-          "atRatio": 0.516,
+          "atRatio": 0.518,
           "startLine": 459,
           "endLine": 463,
-          "clause": "main 函数开头先看两个开关有没有打开，确认要保缓存才拿到三十秒预算",
-          "note": "检查开关并拿到 30s 预算",
-          "startSec": 32.33,
-          "endSec": 38.865
+          "clause": "main 函数开头先看这两个开关有没有打开，确认要保住缓存才拿到三十秒预算",
+          "note": "环境变量 + 控制器双开关门禁",
+          "startSec": 103.493,
+          "endSec": 110.047
         }
       ],
       "diagramSteps": [
@@ -611,33 +798,37 @@
           ],
           "visitedNodes": [],
           "activeEdges": [],
-          "clause": "main 函数开头先看两个开关有没有打开，确认要保缓存才拿到三十秒预算",
-          "caption": "入口门禁：默认关闭零影响，显式开启后按三步接力下班",
-          "startSec": 25.42,
-          "endSec": 38.865
+          "clause": "main 函数开头先看这两个开关有没有打开",
+          "caption": "入口门禁：双开关都打开才领取 30s 搬家预算",
+          "startSec": 96.503,
+          "endSec": 110.047
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-04",
+      "id": "cue-07",
       "mode": "code",
       "diagramId": "stage1_prestop",
-      "section": "阶段 1 · main() 第 1 步",
-      "label": "main() 函数一 · send_pause 是干嘛的？",
-      "subtitle": "接下来 main 依次调了三个函数。第一个是 send_pause，大白话说就是去跟集群打个招呼：我要下班了，别再往我这里派新的推理请求了。",
+      "chapter": "第 3 章 · prestop.py（容器下班）",
+      "chapterFile": "examples/deployer/prestop/prestop.py",
+      "funcTitle": "3.1 def main()",
+      "calledFrom": "K8s 缩容前自动执行 preStop Hook",
+      "stepTitle": "3.1.2 第 1 步：send_pause 停派新活",
+      "section": "3. prestop.py · main()",
+      "label": "3.1.2 send_pause：告诉集群我要下班",
+      "subtitle": "接下来 main 依次调用了三个函数。第一个是 send_pause，大白话说就是去跟集群打个招呼：我要下班了，别再往我这里派新的推理请求了。",
       "spoken": "接下来 main 依次调用了三个函数。第一个是 send pause，大白话说就是去跟集群打个招呼，我要下班了，别再往我这里派新的推理请求了。",
-      "startSec": 39.465,
-      "endSec": 50.864,
+      "startSec": 110.497,
+      "endSec": 121.903,
       "anchor": {
         "path": "examples/deployer/prestop/prestop.py",
         "side": "RIGHT",
-        "startLine": 459,
-        "endLine": 501,
-        "symbol": "main"
+        "startLine": 473,
+        "endLine": 475
       },
       "pointers": [
         {
@@ -645,9 +836,9 @@
           "startLine": 473,
           "endLine": 473,
           "clause": "第一个是 send_pause，大白话说就是去跟集群打个招呼：我要下班了，别再往我这里派新的推理请求了",
-          "note": "调用 send_pause() 停派新请求",
-          "startSec": 39.515,
-          "endSec": 50.864
+          "note": "调用 send_pause() 停派新活",
+          "startSec": 110.547,
+          "endSec": 121.903
         }
       ],
       "diagramSteps": [
@@ -662,33 +853,37 @@
           "activeEdges": [
             "p1"
           ],
-          "clause": "第一个是 send_pause，大白话说就是去跟集群打个招呼：我要下班了，别再往我这里派新的推理请求了",
-          "caption": "① send_pause：先把“暂停营业”的牌子挂出去，不再接新客",
-          "startSec": 39.515,
-          "endSec": 50.864
+          "clause": "我要下班了，别再往我这里派新的推理请求了",
+          "caption": "第 1 步 send_pause()：摘出流量池，不再接新请求",
+          "startSec": 110.547,
+          "endSec": 121.903
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-05",
+      "id": "cue-08",
       "mode": "code",
       "diagramId": "stage1_prestop",
-      "section": "阶段 1 · main() 第 2 步",
-      "label": "main() 函数二 · wait_for_engine_drain 是干嘛的？",
-      "subtitle": "第二个是 wait_for_engine_drain。新请求虽然停了，但手里还有老用户问到一半的问题没算完，它就一直盯着引擎指标，等手头这批全部算完。",
+      "chapter": "第 3 章 · prestop.py（容器下班）",
+      "chapterFile": "examples/deployer/prestop/prestop.py",
+      "funcTitle": "3.1 def main()",
+      "calledFrom": "K8s 缩容前自动执行 preStop Hook",
+      "stepTitle": "3.1.3 第 2 步：wait_for_engine_drain 等算完",
+      "section": "3. prestop.py · main()",
+      "label": "3.1.3 wait_for_engine_drain：等老用户算完",
+      "subtitle": "第二个是 wait_for_engine_drain。新请求虽然停了，可手里还有老用户问到一半的问题没算完，它就一直盯着引擎指标，等手头这批全部算完。",
       "spoken": "第二个是 wait for engine drain。新请求虽然停了，可手里还有老用户问到一半的问题没算完，它就一直盯着引擎指标，等手头这批全部算完。",
-      "startSec": 51.514,
-      "endSec": 63.336,
+      "startSec": 122.353,
+      "endSec": 134.447,
       "anchor": {
         "path": "examples/deployer/prestop/prestop.py",
         "side": "RIGHT",
-        "startLine": 459,
-        "endLine": 501,
-        "symbol": "main"
+        "startLine": 491,
+        "endLine": 498
       },
       "pointers": [
         {
@@ -696,9 +891,9 @@
           "startLine": 491,
           "endLine": 498,
           "clause": "它就一直盯着引擎指标，等手头这批全部算完",
-          "note": "调用 wait_for_engine_drain() 等手头推理算完",
-          "startSec": 51.564,
-          "endSec": 63.336
+          "note": "调用 wait_for_engine_drain() 等手头推理归零",
+          "startSec": 122.403,
+          "endSec": 134.447
         }
       ],
       "diagramSteps": [
@@ -714,43 +909,47 @@
           "activeEdges": [
             "p2"
           ],
-          "clause": "它就一直盯着引擎指标，等手头这批全部算完",
-          "caption": "② wait_for_engine_drain：把店里已经在吃饭的客人先送走",
-          "startSec": 51.564,
-          "endSec": 63.336
+          "clause": "等手头这批全部算完",
+          "caption": "第 2 步 wait_for_engine_drain()：把老用户问到一半的问题算完",
+          "startSec": 122.403,
+          "endSec": 134.447
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-06",
+      "id": "cue-09",
       "mode": "code",
       "diagramId": "stage1_prestop",
-      "section": "阶段 1 · main() 第 3 步",
-      "label": "main() 函数三 · wait_for_scale_in_drain 是干嘛的？",
-      "subtitle": "第三个是 wait_for_scale_in_drain。手头彻底清净之后，它才通知本地管理进程把攒下来的 KV 缓存搬去别的安全节点，搬完才放行容器退出。",
+      "chapter": "第 3 章 · prestop.py（容器下班）",
+      "chapterFile": "examples/deployer/prestop/prestop.py",
+      "funcTitle": "3.1 def main()",
+      "calledFrom": "K8s 缩容前自动执行 preStop Hook",
+      "stepTitle": "3.1.4 第 3 步：wait_for_scale_in_drain 喊管家",
+      "section": "3. prestop.py · main()",
+      "label": "3.1.4 wait_for_scale_in_drain：喊本地管家搬家",
+      "subtitle": "第三个是 wait_for_scale_in_drain。手头彻底清净以后，它才通知本地管理进程，把攒下来的 KV 缓存搬去别的安全节点，搬完才放行容器退出。",
       "spoken": "第三个是 wait for scale in drain。手头彻底清净以后，它才通知本地管理进程，把攒下来的 KV 缓存搬去别的安全节点，搬完才放行容器退出。",
-      "startSec": 63.986,
-      "endSec": 76.775,
+      "startSec": 134.897,
+      "endSec": 147.819,
       "anchor": {
         "path": "examples/deployer/prestop/prestop.py",
         "side": "RIGHT",
-        "startLine": 459,
-        "endLine": 501,
-        "symbol": "main"
+        "startLine": 499,
+        "endLine": 500
       },
       "pointers": [
         {
           "atRatio": 0.004,
           "startLine": 499,
           "endLine": 500,
-          "clause": "它才通知本地管理进程把攒下来的 KV 缓存搬去别的安全节点，搬完才放行容器退出",
-          "note": "调用 wait_for_scale_in_drain() 搬走 KV",
-          "startSec": 64.036,
-          "endSec": 76.775
+          "clause": "它才通知本地管理进程，把攒下来的 KV 缓存搬去别的安全节点，搬完才放行容器退出",
+          "note": "调用 wait_for_scale_in_drain() 通知本地管家",
+          "startSec": 134.947,
+          "endSec": 147.819
         }
       ],
       "diagramSteps": [
@@ -767,66 +966,61 @@
           "activeEdges": [
             "p3"
           ],
-          "clause": "它才通知本地管理进程把攒下来的 KV 缓存搬去别的安全节点，搬完才放行容器退出",
-          "caption": "③ wait_for_scale_in_drain：确认没活干了，才安全打包搬走 KV",
-          "startSec": 64.036,
-          "endSec": 76.775
+          "clause": "把攒下来的 KV 缓存搬去别的安全节点，搬完才放行容器退出",
+          "caption": "第 3 步 wait_for_scale_in_drain()：通知本地管家搬走缓存",
+          "startSec": 134.947,
+          "endSec": 147.819
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-07",
+      "id": "cue-10",
       "mode": "code",
       "diagramId": "stage1_prestop",
-      "section": "阶段 1 · 入口防串包细节",
-      "label": "深入第 3 个函数 · 为什么要带 POD_UID？",
-      "subtitle": "我们点进第三个函数 wait_for_scale_in_drain 看一眼：发请求时特意带上了 POD_UID 当身份证，因为原地址可能换了新容器，不验身份就会误伤别人。",
-      "spoken": "我们点进第三个函数 wait for scale in drain 看一眼。发请求时特意带上了 POD UID 当身份证，因为原地址可能换了新容器，不核对身份就会误伤别人。",
-      "startSec": 77.425,
-      "endSec": 90.6,
+      "chapter": "第 3 章 · prestop.py（容器下班）",
+      "chapterFile": "examples/deployer/prestop/prestop.py",
+      "funcTitle": "3.2 def wait_for_scale_in_drain()",
+      "calledFrom": "由 main() 第 499 行调用",
+      "stepTitle": "3.2.1 入参解读与读取 POD_UID 身份证",
+      "section": "3. prestop.py · wait_for_scale_in_drain()",
+      "label": "3.2.1 读 POD_UID 当身份证",
+      "subtitle": "现在顺着第 499 行点进这个函数，仔细看里面的每一段分支。先看入参：它拿到了本地管家的地址、手头是否已排空，以及三十秒超时。第 391 行先读出本容器的编号 POD_UID 当身份证，因为老容器退出后，同一地址很快会被新容器复用，不带身份证就会认错人。",
+      "spoken": "现在顺着第四百九十九行点进这个函数，仔细看里面的每一段分支。先看入参，它拿到了本地管家的地址、手头是否已排空，以及三十秒超时。第三百九十一行先读出本容器的编号当身份证，因为老容器退出后，同一地址很快会被新容器复用，不带身份证就会认错人。",
+      "startSec": 148.269,
+      "endSec": 172.691,
       "anchor": {
         "path": "examples/deployer/prestop/prestop.py",
         "side": "RIGHT",
         "startLine": 388,
-        "endLine": 420,
-        "symbol": "wait_for_scale_in_drain"
+        "endLine": 396
       },
       "pointers": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.002,
           "startLine": 388,
-          "endLine": 388,
-          "clause": "我们点进第三个函数 wait_for_scale_in_drain 看一眼",
-          "note": "函数声明 def wait_for_scale_in_drain()",
-          "startSec": 77.475,
-          "endSec": 81.765
+          "endLine": 389,
+          "clause": "现在顺着第 499 行点进这个函数，仔细看里面的每一段分支",
+          "note": "函数声明与入参 nm_url / drained / timeout",
+          "startSec": 148.319,
+          "endSec": 159.992
         },
         {
-          "atRatio": 0.329,
+          "atRatio": 0.48,
           "startLine": 391,
-          "endLine": 396,
-          "clause": "发请求时特意带上了 POD_UID 当身份证",
-          "note": "读取 POD_UID 放进请求体",
-          "startSec": 81.765,
-          "endSec": 85.795
-        },
-        {
-          "atRatio": 0.635,
-          "startLine": 403,
-          "endLine": 408,
-          "clause": "因为原地址可能换了新容器，不验身份就会误伤别人",
-          "note": "核对回包 source_uid 与 409",
-          "startSec": 85.795,
-          "endSec": 90.6
+          "endLine": 393,
+          "clause": "第 391 行先读出本容器的编号 POD_UID 当身份证",
+          "note": "组装 payload：source_uid / requests_drained / timeout",
+          "startSec": 159.992,
+          "endSec": 172.691
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.002,
           "activeNodes": [
             "step3"
           ],
@@ -838,142 +1032,605 @@
           "activeEdges": [
             "p3"
           ],
-          "clause": "发请求时特意带上了 POD_UID 当身份证",
-          "caption": "强绑 POD_UID 当身份证：原地址换新容器时绝不串包",
-          "startSec": 77.475,
-          "endSec": 90.6
+          "clause": "读出本容器的编号 POD_UID 当身份证",
+          "caption": "携带 POD_UID 身份证，防新容器顶替老 IP 认错人",
+          "startSec": 148.319,
+          "endSec": 172.691
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 1,
       "nodeId": null
     },
     {
-      "id": "cue-08",
+      "id": "cue-11",
       "mode": "code",
-      "diagramId": "stage1_memcache",
-      "section": "阶段 1 · 底层接口 migration_api.py",
-      "label": "钻进底层 · API 校验与线程池隔离",
-      "subtitle": "现在钻进底层实现，右边也切成了单机防重入动画。看 migration_api.py 的 prepare_exit：先验身份证，再丢进后台线程池跑迁移，绝不卡死主服务。",
-      "spoken": "现在钻进底层实现，右边也切成了单机防重入动画。看 migration api 点 py 的 prepare exit，先核对身份证，再丢进后台线程池跑迁移，绝不卡死主服务。",
-      "startSec": 91.35,
-      "endSec": 105.628,
+      "diagramId": "stage1_prestop",
+      "chapter": "第 3 章 · prestop.py（容器下班）",
+      "chapterFile": "examples/deployer/prestop/prestop.py",
+      "funcTitle": "3.2 def wait_for_scale_in_drain()",
+      "calledFrom": "由 main() 第 499 行调用",
+      "stepTitle": "3.2.2 关键调用：POST /prepare-exit 呼叫本地管家",
+      "section": "3. prestop.py · 发出请求",
+      "label": "3.2.2 发出 POST /node-manager/migration/prepare-exit",
+      "subtitle": "接着看最关键的第 394 到 396 行：它用 HTTP POST 呼叫本机的 /node-manager/migration/prepare-exit 接口。请记住这行地址，下一章我们看到的 prepare_exit 接口，就是专门接听这通电话的地方。",
+      "spoken": "接着看最关键的第三百九十四到三百九十六行，它用 HTTP POST 呼叫本机的 prepare exit 接口。请记住这行地址，下一章我们看到的 prepare exit 接口，就是专门接听这通电话的地方。",
+      "startSec": 173.091,
+      "endSec": 189.793,
       "anchor": {
-        "path": "motor/node_manager/api_server/migration_api.py",
+        "path": "examples/deployer/prestop/prestop.py",
         "side": "RIGHT",
-        "startLine": 143,
-        "endLine": 192,
-        "symbol": "prepare_exit"
+        "startLine": 394,
+        "endLine": 398
       },
       "pointers": [
         {
-          "atRatio": 0.004,
-          "startLine": 143,
-          "endLine": 143,
-          "clause": "看 migration_api.py 的 prepare_exit",
-          "note": "函数声明 async def prepare_exit()",
-          "startSec": 91.4,
-          "endSec": 96.49
-        },
-        {
-          "atRatio": 0.36,
-          "startLine": 159,
-          "endLine": 160,
-          "clause": "先验身份证",
-          "note": "UID 不符直接报 409",
-          "startSec": 96.49,
-          "endSec": 101.51
-        },
-        {
-          "atRatio": 0.712,
-          "startLine": 163,
-          "endLine": 163,
-          "clause": "再丢进后台线程池跑迁移，绝不卡死主服务",
-          "note": "asyncio.to_thread 隔离阻塞操作",
-          "startSec": 101.51,
-          "endSec": 104.16
-        },
-        {
-          "atRatio": 0.897,
-          "startLine": 182,
-          "endLine": 182,
-          "clause": "绝不卡死主服务",
-          "note": "下方 async def require_source_uid() 守卫停机",
-          "startSec": 104.16,
-          "endSec": 105.628
+          "atRatio": 0.003,
+          "startLine": 394,
+          "endLine": 396,
+          "clause": "呼叫本机的 /node-manager/migration/prepare-exit 接口",
+          "note": "关键调用源！POST /node-manager/migration/prepare-exit",
+          "startSec": 173.141,
+          "endSec": 189.793
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.003,
+          "activeNodes": [
+            "step3"
+          ],
+          "visitedNodes": [
+            "gate",
+            "step1",
+            "step2"
+          ],
+          "activeEdges": [
+            "p3"
+          ],
+          "clause": "呼叫本机的 /node-manager/migration/prepare-exit 接口",
+          "caption": "发出 POST /prepare-exit → 呼叫下一章的本地管家",
+          "startSec": 173.141,
+          "endSec": 189.793
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 1,
+      "nodeId": null
+    },
+    {
+      "id": "cue-12",
+      "mode": "code",
+      "diagramId": "stage1_prestop",
+      "chapter": "第 3 章 · prestop.py（容器下班）",
+      "chapterFile": "examples/deployer/prestop/prestop.py",
+      "funcTitle": "3.2 def wait_for_scale_in_drain()",
+      "calledFrom": "由 main() 第 499 行调用",
+      "stepTitle": "3.2.3 两个 if 分支：明确拒单 vs 收到终态回执",
+      "section": "3. prestop.py · 回包分支",
+      "label": "3.2.3 处理 409 明确拒单与 200 终态回执",
+      "subtitle": "发完请求后看下面两个 if 分支。第一个分支第 403 行：如果对方返回 400 或 409，而且核对过身份并明确写着 drain_not_started，说明管家已经确认不需要搬了，直接返回放行。第二个分支第 411 行：返回 200 且带有任务号和完成、失败、取消三种明确终态之一，才放行退出。",
+      "spoken": "发完请求后看下面两个 if 分支。第一个分支第四百零三行，如果对方返回 400 或 409，而且核对过身份并明确写着没启动搬家，说明管家已经确认不需要搬了，直接返回放行。第二个分支第四百一十一行，返回 200 且带有任务号和完成、失败、取消三种明确终态之一，才放行退出。",
+      "startSec": 190.243,
+      "endSec": 217.534,
+      "anchor": {
+        "path": "examples/deployer/prestop/prestop.py",
+        "side": "RIGHT",
+        "startLine": 402,
+        "endLine": 421
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 403,
+          "endLine": 409,
+          "clause": "第一个分支第 403 行：如果对方返回 400 或 409",
+          "note": "分支 1：明确 drain_not_started 立即放行",
+          "startSec": 190.293,
+          "endSec": 207.353
+        },
+        {
+          "atRatio": 0.627,
+          "startLine": 411,
+          "endLine": 420,
+          "clause": "第二个分支第 411 行：返回 200 且带有任务号和完成、失败、取消三种明确终态之一",
+          "note": "分支 2：核对 UID + 终态才放行退出",
+          "startSec": 207.353,
+          "endSec": 217.534
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "step3"
+          ],
+          "visitedNodes": [
+            "gate",
+            "step1",
+            "step2"
+          ],
+          "activeEdges": [
+            "p3"
+          ],
+          "clause": "返回 200 且带有任务号和完成、失败、取消三种明确终态之一",
+          "caption": "严核回包身份与终态，确认结果落定才放行",
+          "startSec": 190.293,
+          "endSec": 217.534
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 1,
+      "nodeId": null
+    },
+    {
+      "id": "cue-13",
+      "mode": "code",
+      "diagramId": "stage1_prestop",
+      "chapter": "第 3 章 · prestop.py（容器下班）",
+      "chapterFile": "examples/deployer/prestop/prestop.py",
+      "funcTitle": "3.2 def wait_for_scale_in_drain()",
+      "calledFrom": "由 main() 第 499 行调用",
+      "stepTitle": "3.2.4 隐藏精妙保护：丢包时故意睡满剩余预算",
+      "section": "3. prestop.py · 丢包守预算",
+      "label": "3.2.4 网络丢包时 sleep 守满 30s，防过早被杀",
+      "subtitle": "最后看第 424 到 428 行这个特别巧妙的保护！如果刚才网络丢包，或者连了个老版本管家没拿到明确回执，这里并没有直接退出，而是故意把剩下的三十秒预算睡满。为什么？因为后台可能已经在搬家了，如果这时提前退出，K8s 马上就会发信号杀掉容器，正在搬的缓存就半路腰斩了。",
+      "spoken": "最后看第四百二十四到四百二十八行这个特别巧妙的保护。如果刚才网络丢包，或者连了个老版本管家没拿到明确回执，这里并没有直接退出，而是故意把剩下的三十秒预算睡满。为什么呢？因为后台可能已经在搬家了，如果这时提前退出，K8s 马上就会杀掉容器，正在搬的缓存就半路腰斩了。",
+      "startSec": 217.984,
+      "endSec": 245.065,
+      "anchor": {
+        "path": "examples/deployer/prestop/prestop.py",
+        "side": "RIGHT",
+        "startLine": 422,
+        "endLine": 428
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 424,
+          "endLine": 428,
+          "clause": "而是故意把剩下的三十秒预算睡满",
+          "note": "丢回执时 sleep 守满剩余预算，保护后台正在搬的 KV",
+          "startSec": 218.034,
+          "endSec": 245.065
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "step3"
+          ],
+          "visitedNodes": [
+            "gate",
+            "step1",
+            "step2"
+          ],
+          "activeEdges": [
+            "p3"
+          ],
+          "clause": "故意把剩下的三十秒预算睡满",
+          "caption": "边界保护：丢回执时守满剩余预算，防止容器过早被杀",
+          "startSec": 218.034,
+          "endSec": 245.065
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 1,
+      "nodeId": null
+    },
+    {
+      "id": "cue-14",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 4 章 · 本地管家 API 接线",
+      "chapterFile": "motor/node_manager/api_server/node_manager_api.py",
+      "funcTitle": "4.1 create_app() 路由装配",
+      "calledFrom": "本地管家服务启动时（L676）",
+      "stepTitle": "4.1.1 按总开关挂载迁移路由与停机守卫",
+      "section": "4. node_manager_api.py · 路由装配",
+      "label": "4.1.1 开关打开才挂载迁移路由 + /stop 守卫",
+      "subtitle": "接下来进入本地管家。先看一眼外围接线文件 node_manager_api.py，搞清楚接口是怎么挂上去的。第 593 行判断只有总开关打开，才把 migration_api 里的所有迁移路由挂进应用；同时第 598 行专门注册了带身份校验的停机接口，后面故障停机防误杀全靠它。",
+      "spoken": "接下来进入本地管家。先看一眼外围接线文件 node manager api 点 py，搞清楚接口是怎么挂上去的。第五百九十三行判断只有总开关打开，才把迁移路由挂进应用，同时第五百九十八行专门注册了带身份校验的停机接口，后面故障停机防误杀全靠它。",
+      "startSec": 245.615,
+      "endSec": 268.788,
+      "anchor": {
+        "path": "motor/node_manager/api_server/node_manager_api.py",
+        "side": "RIGHT",
+        "startLine": 590,
+        "endLine": 603
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 590,
+          "endLine": 590,
+          "clause": "先看一眼外围接线文件 node_manager_api.py",
+          "note": "函数声明 def create_app()",
+          "startSec": 245.665,
+          "endSec": 253.957
+        },
+        {
+          "atRatio": 0.36,
+          "startLine": 593,
+          "endLine": 596,
+          "clause": "第 593 行判断只有总开关打开，才把 migration_api 里的所有迁移路由挂进应用",
+          "note": "按 enable_kv_migration 条件挂载 router",
+          "startSec": 253.957,
+          "endSec": 261.836
+        },
+        {
+          "atRatio": 0.7,
+          "startLine": 597,
+          "endLine": 600,
+          "clause": "第 598 行专门注册了带身份校验的停机接口",
+          "note": "给 /migration/stop 挂上 require_source_uid 守卫",
+          "startSec": 261.836,
+          "endSec": 268.788
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
           "activeNodes": [
             "api"
           ],
           "visitedNodes": [],
           "activeEdges": [],
-          "clause": "先验身份证，再丢进后台线程池跑迁移，绝不卡死主服务",
-          "caption": "底层第 1 关：409 验身份 + 线程池隔离",
-          "startSec": 91.4,
-          "endSec": 105.628
+          "clause": "只有总开关打开，才把 migration_api 里的所有迁移路由挂进应用",
+          "caption": "外围接线：按开关装配迁移路由与停机身份守卫",
+          "startSec": 245.665,
+          "endSec": 268.788
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 2,
       "nodeId": null
     },
     {
-      "id": "cue-09",
+      "id": "cue-15",
       "mode": "code",
       "diagramId": "stage1_memcache",
-      "section": "阶段 1 · 底层实现 migration.py",
-      "label": "钻进底层 · drain_inventory 防中途换壳",
-      "subtitle": "继续往下钻进 migration.py。搬家前 drain_inventory 会查两遍存储进程号，防止刚查完库存，后台进程重启换壳把错的缓存搬走了。",
-      "spoken": "继续往下钻进 migration 点 py。搬家之前，drain inventory 会检查两遍存储进程号，防止刚查完库存，后台进程重启换壳把错的缓存搬走了。",
-      "startSec": 106.278,
-      "endSec": 118.844,
+      "chapter": "第 4 章 · 本地管家 API 接线",
+      "chapterFile": "motor/node_manager/api_server/migration_api.py",
+      "funcTitle": "4.2 async def prepare_exit()",
+      "calledFrom": "接听 prestop.py L395 POST /prepare-exit",
+      "stepTitle": "4.2.1 接听上一章电话 + 校验请求参数",
+      "section": "4. migration_api.py · prepare_exit()",
+      "label": "4.2.1 接听 prestop.py L395 请求 + 校验入参",
+      "subtitle": "现在打开 migration_api.py 第 142 行！接听刚才 prestop.py 第 395 行那条 POST 请求的，正是这里的 prepare_exit。进门先严格检查收到的 JSON 字段：容器编号是不是字符串、超时是不是在 1 到 600 秒之间、排空标记是不是布尔值，任何一项不对直接报 400。",
+      "spoken": "现在打开 migration api 点 py 第一百四十二行。接听刚才 prestop 点 py 第三百九十五行那条 POST 请求的，正是这里的 prepare exit。进门先严格检查收到的字段，容器编号是不是字符串、超时是不是在 1 到 600 秒之间、排空标记是不是布尔值，任何一项不对直接报 400。",
+      "startSec": 269.238,
+      "endSec": 294.567,
       "anchor": {
-        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "path": "motor/node_manager/api_server/migration_api.py",
         "side": "RIGHT",
-        "startLine": 96,
-        "endLine": 118,
-        "symbol": "drain_inventory"
+        "startLine": 142,
+        "endLine": 162
       },
       "pointers": [
         {
-          "atRatio": 0.004,
-          "startLine": 96,
-          "endLine": 96,
-          "clause": "搬家前 drain_inventory",
-          "note": "函数声明 def drain_inventory()",
-          "startSec": 106.328,
-          "endSec": 110.299
+          "atRatio": 0.002,
+          "startLine": 142,
+          "endLine": 143,
+          "clause": "接听刚才 prestop.py 第 395 行那条 POST 请求的，正是这里的 prepare_exit",
+          "note": "@router.post('/prepare-exit') 接听上一章请求",
+          "startSec": 269.288,
+          "endSec": 282.353
         },
         {
-          "atRatio": 0.32,
-          "startLine": 102,
-          "endLine": 103,
-          "clause": "会查两遍存储进程号",
-          "note": "第 1 次读取活体存储进程",
-          "startSec": 110.299,
-          "endSec": 113.788
-        },
-        {
-          "atRatio": 0.598,
-          "startLine": 114,
-          "endLine": 115,
-          "clause": "防止刚查完库存，后台进程重启换壳把错的缓存搬走了",
-          "note": "第 2 次比对进程号防换壳",
-          "startSec": 113.788,
-          "endSec": 118.844
+          "atRatio": 0.518,
+          "startLine": 154,
+          "endLine": 162,
+          "clause": "严格检查收到的 JSON 字段：容器编号是不是字符串、超时是不是在 1 到 600 秒之间",
+          "note": "严查 uid / timeout / drained 合法性",
+          "startSec": 282.353,
+          "endSec": 294.567
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.002,
+          "activeNodes": [
+            "api"
+          ],
+          "visitedNodes": [],
+          "activeEdges": [],
+          "clause": "接听刚才 prestop.py 第 395 行那条 POST 请求的，正是这里的 prepare_exit",
+          "caption": "本地管家接听 prestop.py 电话 → 校验入参",
+          "startSec": 269.288,
+          "endSec": 294.567
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 2,
+      "nodeId": null
+    },
+    {
+      "id": "cue-16",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 4 章 · 本地管家 API 接线",
+      "chapterFile": "motor/node_manager/api_server/migration_api.py",
+      "funcTitle": "4.2 async def prepare_exit()",
+      "calledFrom": "接听 prestop.py L395 POST /prepare-exit",
+      "stepTitle": "4.2.2 核对身份证，对不上报 409 拒接",
+      "section": "4. migration_api.py · 验身份证",
+      "label": "4.2.2 第 163 行核对 POD_UID，不符报 409",
+      "subtitle": "参数没问题后，看第 163 行：把请求带来的 source_uid 跟当前环境变量里的 POD_UID 比对。如果对不上，说明发请求的容器已经不是当前正在运行的这一个了，立刻返回 409 拒接。",
+      "spoken": "参数没问题后，看第一百六十三行，把请求带来的编号跟当前环境变量里的容器编号比对。如果对不上，说明发请求的容器已经不是当前正在运行的这一个了，立刻返回 409 拒接。",
+      "startSec": 295.017,
+      "endSec": 310.797,
+      "anchor": {
+        "path": "motor/node_manager/api_server/migration_api.py",
+        "side": "RIGHT",
+        "startLine": 163,
+        "endLine": 165
+      },
+      "pointers": [
+        {
+          "atRatio": 0.003,
+          "startLine": 163,
+          "endLine": 164,
+          "clause": "把请求带来的 source_uid 跟当前环境变量里的 POD_UID 比对",
+          "note": "UID 不符直接报 409 拒接",
+          "startSec": 295.067,
+          "endSec": 310.797
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.003,
+          "activeNodes": [
+            "api"
+          ],
+          "visitedNodes": [],
+          "activeEdges": [],
+          "clause": "如果对不上，说明发请求的容器已经不是当前正在运行的这一个了，立刻返回 409 拒接",
+          "caption": "第 1 关：409 核对 POD_UID 身份证",
+          "startSec": 295.067,
+          "endSec": 310.797
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 2,
+      "nodeId": null
+    },
+    {
+      "id": "cue-17",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 4 章 · 本地管家 API 接线",
+      "chapterFile": "motor/node_manager/api_server/migration_api.py",
+      "funcTitle": "4.2 async def prepare_exit()",
+      "calledFrom": "接听 prestop.py L395 POST /prepare-exit",
+      "stepTitle": "4.2.3 后台线程调 prepare_local_exit + 异常码翻译",
+      "section": "4. migration_api.py · 线程池隔离",
+      "label": "4.2.3 后台线程调 prepare_local_exit + 409 异常映射",
+      "subtitle": "身份核对通过，看第 167 行。因为后面查集群、搬缓存全都是阻塞操作，要等十几秒，如果直接在异步主循环里跑，整台机器的健康检查都会卡死。所以这里用 asyncio.to_thread 丢进后台线程，调用 prepare_local_exit；下面两个 except 则把「明确没启动」和「结果未知」分别翻译成标准的 409 结构化错误码，刚好对应上一章 prestop.py 的两个分支。",
+      "spoken": "身份核对通过，看第一百六十七行。因为后面查集群、搬缓存全都是阻塞操作，要等十几秒，如果直接在异步主循环里跑，整台机器的健康检查都会卡死。所以这里丢进后台线程，调用 prepare local exit。下面两个异常分支则把明确没启动和结果未知分别翻译成标准的 409 错误码，刚好对应上一章 prestop 的判断分支。",
+      "startSec": 311.197,
+      "endSec": 339.656,
+      "anchor": {
+        "path": "motor/node_manager/api_server/migration_api.py",
+        "side": "RIGHT",
+        "startLine": 165,
+        "endLine": 180
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 167,
+          "endLine": 167,
+          "clause": "这里用 asyncio.to_thread 丢进后台线程，调用 prepare_local_exit",
+          "note": "关键调用！后台线程调 prepare_local_exit()",
+          "startSec": 311.247,
+          "endSec": 329.717
+        },
+        {
+          "atRatio": 0.651,
+          "startLine": 168,
+          "endLine": 179,
+          "clause": "下面两个 except 则把「明确没启动」和「结果未知」分别翻译成标准的 409 结构化错误码",
+          "note": "DrainNotStarted → 409 drain_not_started",
+          "startSec": 329.717,
+          "endSec": 339.656
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "api"
+          ],
+          "visitedNodes": [],
+          "activeEdges": [],
+          "clause": "丢进后台线程，调用 prepare_local_exit",
+          "caption": "线程池隔离阻塞操作，不卡死主服务健康检查",
+          "startSec": 311.247,
+          "endSec": 339.656
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 2,
+      "nodeId": null
+    },
+    {
+      "id": "cue-18",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 4 章 · 本地管家 API 接线",
+      "chapterFile": "motor/node_manager/api_server/migration_api.py",
+      "funcTitle": "4.3 async def require_source_uid()",
+      "calledFrom": "作为 /migration/stop 接口的前置依赖",
+      "stepTitle": "4.3.1 停机守卫：发现新容器时把新 UID 写进响应头",
+      "section": "4. migration_api.py · 停机守卫",
+      "label": "4.3.1 require_source_uid() 停机防误杀",
+      "subtitle": "顺手看一眼文件最底下的第 182 行 require_source_uid，这就是刚才挂在停机接口上的门卫。以后总调度来停老机器时，如果发现本机已经是顶班的新容器，第 192 行不仅报 409 拒绝停机，还会把新容器的编号塞进响应头回给总调度，让总调度安心跳过。",
+      "spoken": "顺手看一眼文件最底下的第一百八十二行，这就是刚才挂在停机接口上的门卫。以后总调度来停老机器时，如果发现本机已经是顶班的新容器，第一百九十二行不仅报 409 拒绝停机，还会把新容器的编号塞进响应头回给总调度，让总调度安心跳过。",
+      "startSec": 340.156,
+      "endSec": 362.372,
+      "anchor": {
+        "path": "motor/node_manager/api_server/migration_api.py",
+        "side": "RIGHT",
+        "startLine": 182,
+        "endLine": 192
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 182,
+          "endLine": 182,
+          "clause": "顺手看一眼文件最底下的第 182 行 require_source_uid",
+          "note": "函数声明 async def require_source_uid()",
+          "startSec": 340.206,
+          "endSec": 352.597
+        },
+        {
+          "atRatio": 0.56,
+          "startLine": 191,
+          "endLine": 192,
+          "clause": "第 192 行不仅报 409 拒绝停机，还会把新容器的编号塞进响应头回给总调度",
+          "note": "409 + headers X-Motor-Pod-UID 告知已换新容器",
+          "startSec": 352.597,
+          "endSec": 362.372
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "api"
+          ],
+          "visitedNodes": [],
+          "activeEdges": [],
+          "clause": "不仅报 409 拒绝停机，还会把新容器的编号塞进响应头回给总调度",
+          "caption": "停机门卫：409 + 新 UID 响应头，为后面防误杀埋好伏笔",
+          "startSec": 340.206,
+          "endSec": 362.372
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 0,
+      "stepIdx": 2,
+      "nodeId": null
+    },
+    {
+      "id": "cue-19",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 5 章 · lifecycle.py（缓存进程接线）",
+      "chapterFile": "motor/node_manager/core/services/memcache/lifecycle.py",
+      "funcTitle": "5.1 _prepare_drain_label() & prepare()",
+      "calledFrom": "节点启动准备缓存配置文件时",
+      "stepTitle": "5.1.1 给独立缓存进程贴上本机节点标签",
+      "section": "5. lifecycle.py · 节点标签",
+      "label": "5.1.1 给独立缓存存储进程写入 node_label",
+      "subtitle": "进入迁移核心前，先花半分钟看一眼它的搭档 lifecycle.py，也就是管理底层缓存子进程的文件。第 148 行和第 186 行做了一件基础但必须的事：把本机 IP 或标签写进独立缓存进程的配置文件里，这样等下发搬家命令时，底层引擎才知道到底要搬哪一台机器的数据。",
+      "spoken": "进入迁移核心前，先花半分钟看一眼它的搭档 lifecycle 点 py，也就是管理底层缓存子进程的文件。第一百四十八行和第一百八十六行做了一件基础但必须的事，把本机标签写进独立缓存进程的配置文件里，这样等下发搬家命令时，底层引擎才知道到底要搬哪一台机器的数据。",
+      "startSec": 362.822,
+      "endSec": 387.707,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/lifecycle.py",
+        "side": "RIGHT",
+        "startLine": 148,
+        "endLine": 188
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 148,
+          "endLine": 155,
+          "clause": "把本机 IP 或标签写进独立缓存进程的配置文件里",
+          "note": "_prepare_drain_label() 写入节点标签",
+          "startSec": 362.872,
+          "endSec": 384.042
+        },
+        {
+          "atRatio": 0.853,
+          "startLine": 186,
+          "endLine": 187,
+          "clause": "底层引擎才知道到底要搬哪一台机器的数据",
+          "note": "standalone 模式下自动写入迁移标签",
+          "startSec": 384.042,
+          "endSec": 387.707
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
           "activeNodes": [
             "inv"
+          ],
+          "visitedNodes": [
+            "api"
+          ],
+          "activeEdges": [],
+          "clause": "把本机 IP 或标签写进独立缓存进程的配置文件里",
+          "caption": "外围接线：为独立存储子进程写入 node_label",
+          "startSec": 362.872,
+          "endSec": 387.707
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 1,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-20",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 5 章 · lifecycle.py（缓存进程接线）",
+      "chapterFile": "motor/node_manager/core/services/memcache/lifecycle.py",
+      "funcTitle": "5.2 start() 启动/重启缓存子进程",
+      "calledFrom": "拉起或健康检查重启缓存子进程时",
+      "stepTitle": "5.2.1 与搬家共用同一把锁 + 每代进程独立临时目录",
+      "section": "5. lifecycle.py · 共用防重入锁",
+      "label": "5.2.1 启动子进程加 submission_guard 锁 + 独立目录",
+      "subtitle": "再看下面第 232 行这个神来之笔：拉起或重启底层缓存子进程时，它专门去抢了 migration 的同一把 submission_guard 锁，还给这一代子进程建了一个独立的临时目录。这样一来，子进程重启和缓存搬家永远不会撞车，而且每一代子进程的搬家账本互相隔离，绝不会串账。",
+      "spoken": "再看下面第二百三十二行这个神来之笔，拉起或重启底层缓存子进程时，它专门去抢了迁移模块的同一把锁，还给这一代子进程建了一个独立的临时目录。这样一来，子进程重启和缓存搬家永远不会撞车，而且每一代子进程的搬家账本互相隔离，绝不会串账。",
+      "startSec": 388.157,
+      "endSec": 412.363,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/lifecycle.py",
+        "side": "RIGHT",
+        "startLine": 231,
+        "endLine": 246
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 232,
+          "endLine": 235,
+          "clause": "专门去抢了 migration 的同一把 submission_guard 锁",
+          "note": "与迁移共用 submission_guard 互斥锁",
+          "startSec": 388.207,
+          "endSec": 398.751
+        },
+        {
+          "atRatio": 0.438,
+          "startLine": 236,
+          "endLine": 245,
+          "clause": "给这一代子进程建了一个独立的临时目录",
+          "note": "每代子进程独立目录，隔离搬家账本",
+          "startSec": 398.751,
+          "endSec": 412.363
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "lock"
           ],
           "visitedNodes": [
             "api"
@@ -981,202 +1638,360 @@
           "activeEdges": [
             "m1"
           ],
-          "clause": "搬家前 drain_inventory 会查两遍存储进程号",
-          "caption": "底层第 2 关：查库存前后两次核对活体进程防换壳",
-          "startSec": 106.328,
-          "endSec": 118.844
+          "clause": "子进程重启和缓存搬家永远不会撞车",
+          "caption": "生命周期对齐：子进程重启与搬家共用互斥锁，账本按代隔离",
+          "startSec": 388.207,
+          "endSec": 412.363
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-10",
+      "id": "cue-21",
       "mode": "code",
       "diagramId": "stage1_memcache",
-      "section": "阶段 1 · 底层实现 migration.py",
-      "label": "钻进底层 · 抢锁 + 原子落盘防重发",
-      "subtitle": "真正发车的是 submit_directed_drain。它先抢单机锁，再用独占建文件加 fsync 写下意图，确保主动缩容和故障恢复同时撞上来也不会搬两遍。",
-      "spoken": "真正发车的是 submit directed drain。它先抢单机锁，再用独占模式建文件加 fsync 写下意图，确保主动缩容和故障恢复同时撞上来，也不会搬两遍。",
-      "startSec": 119.494,
-      "endSec": 132.959,
+      "chapter": "第 6 章 · migration.py（筹备问路）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "6.1 def prepare_local_exit()",
+      "calledFrom": "由 migration_api.py L167 后台线程调用",
+      "stepTitle": "6.1.1 验身份、定死限时，交给公共状态机驱动",
+      "section": "6. migration.py · prepare_local_exit()",
+      "label": "6.1.1 接住 L167 调用 → 交给公共状态机",
+      "subtitle": "现在顺着刚才 migration_api.py 第 167 行的后台线程，正式进入本地管家的核心文件 migration.py，看第 199 行 prepare_local_exit。它先把身份证再核验一次并校验格式，算出三十秒后的截止时间，拿到本代账本路径，然后第 205 行把「筹备提交、轮询验货、超时取消」三个函数一起交给公共状态机 run_directed_drain 来统一跑。",
+      "spoken": "现在顺着刚才第一百六十七行的后台线程，正式进入本地管家的核心文件 migration 点 py，看第一百九十九行 prepare local exit。它先把身份证再核验一次，算出三十秒后的截止时间，拿到本代账本路径，然后第二百零五行把筹备提交、轮询验货、超时取消三个函数一起交给公共状态机来统一跑。",
+      "startSec": 412.863,
+      "endSec": 441.161,
       "anchor": {
         "path": "motor/node_manager/core/services/memcache/migration.py",
         "side": "RIGHT",
-        "startLine": 120,
-        "endLine": 152,
-        "symbol": "submit_directed_drain"
+        "startLine": 199,
+        "endLine": 213
       },
       "pointers": [
         {
-          "atRatio": 0.004,
-          "startLine": 120,
-          "endLine": 120,
-          "clause": "真正发车的是 submit_directed_drain",
-          "note": "函数声明 def submit_directed_drain()",
-          "startSec": 119.544,
-          "endSec": 122.684
+          "atRatio": 0.002,
+          "startLine": 199,
+          "endLine": 199,
+          "clause": "看第 199 行 prepare_local_exit",
+          "note": "函数声明 def prepare_local_exit()",
+          "startSec": 412.913,
+          "endSec": 425.713
         },
         {
-          "atRatio": 0.237,
-          "startLine": 137,
-          "endLine": 139,
-          "clause": "它先抢单机锁",
-          "note": "with self.submission_guard 抢锁",
-          "startSec": 122.684,
-          "endSec": 128.024
+          "atRatio": 0.454,
+          "startLine": 201,
+          "endLine": 204,
+          "clause": "把身份证再核验一次并校验格式，算出三十秒后的截止时间",
+          "note": "再验 UID + 算出 deadline + 定位账本文件",
+          "startSec": 425.713,
+          "endSec": 430.408
         },
         {
-          "atRatio": 0.633,
-          "startLine": 141,
-          "endLine": 145,
-          "clause": "确保主动缩容和故障恢复同时撞上来也不会搬两遍",
-          "note": "已有意图记录直接复用回执",
-          "startSec": 128.024,
-          "endSec": 132.959
+          "atRatio": 0.62,
+          "startLine": 205,
+          "endLine": 210,
+          "clause": "第 205 行把「筹备提交、轮询验货、超时取消」三个函数一起交给公共状态机",
+          "note": "交给公共状态机 run_directed_drain()",
+          "startSec": 430.408,
+          "endSec": 441.161
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.002,
           "activeNodes": [
-            "lock"
+            "api"
           ],
-          "visitedNodes": [
-            "api",
-            "inv"
-          ],
-          "activeEdges": [
-            "m2"
-          ],
-          "clause": "它先抢单机锁，再用独占建文件加 fsync 写下意图",
-          "caption": "底层第 3 关：单机锁 + O_EXCL+fsync 原子占位，杜绝双发",
-          "startSec": 119.544,
-          "endSec": 132.959
+          "visitedNodes": [],
+          "activeEdges": [],
+          "clause": "把「筹备提交、轮询验货、超时取消」三个函数一起交给公共状态机",
+          "caption": "prepare_local_exit：把提交/验货/取消交给公共状态机",
+          "startSec": 412.913,
+          "endSec": 441.161
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 1,
-      "stepIdx": 1,
+      "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-11",
+      "id": "cue-22",
       "mode": "code",
       "diagramId": "stage1_memcache",
-      "section": "阶段 1 · 底层收尾 migration.py",
-      "label": "钻进底层 · 复用回执与冻结记录",
-      "subtitle": "第一阶段收尾看 _exit_receipt_or_reject：前面已经交单就直接复用回执，明确拒单就写冻结记录，后面的恢复请求进来也不会再折腾。",
-      "spoken": "第一阶段收尾看 exit receipt or reject。前面已经交单就直接复用回执，明确拒单就写冻结记录，后面的恢复请求进来也不会再折腾。",
-      "startSec": 133.609,
-      "endSec": 145.426,
+      "chapter": "第 6 章 · migration.py（筹备问路）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "6.2 def _get_or_submit_exit()",
+      "calledFrom": "由 prepare_local_exit() L206 调用",
+      "stepTitle": "6.2.1 进门先查硬盘账本：已交单复用、已拒单退出",
+      "section": "6. migration.py · 查硬盘账本",
+      "label": "6.2.1 进门先抢锁查账本，防重复干活",
+      "subtitle": "状态机第一件事就是调用下面第 214 行的 _get_or_submit_exit。进门先上锁翻一眼硬盘上的账本文件：如果记录已经存在，写着明确拒绝过就直接抛异常结束；写着已经交过单，就直接把老回执拿来复用，省得再白跑一趟。",
+      "spoken": "状态机第一件事就是调用下面第二百一十四行的筹备函数。进门先上锁翻一眼硬盘上的账本文件，如果记录已经存在，写着明确拒绝过就直接结束，写着已经交过单，就直接把老回执拿来复用，省得再白跑一趟。",
+      "startSec": 441.611,
+      "endSec": 459.854,
       "anchor": {
         "path": "motor/node_manager/core/services/memcache/migration.py",
         "side": "RIGHT",
-        "startLine": 260,
-        "endLine": 270,
-        "symbol": "_exit_receipt_or_reject"
+        "startLine": 214,
+        "endLine": 222
       },
       "pointers": [
         {
-          "atRatio": 0.004,
-          "startLine": 260,
-          "endLine": 260,
-          "clause": "第一阶段收尾看 _exit_receipt_or_reject",
-          "note": "函数声明 def _exit_receipt_or_reject()",
-          "startSec": 133.659,
-          "endSec": 137.369
+          "atRatio": 0.003,
+          "startLine": 214,
+          "endLine": 214,
+          "clause": "调用下面第 214 行的 _get_or_submit_exit",
+          "note": "函数声明 def _get_or_submit_exit()",
+          "startSec": 441.661,
+          "endSec": 447.95
         },
         {
-          "atRatio": 0.318,
-          "startLine": 264,
-          "endLine": 265,
-          "clause": "前面已经交单就直接复用回执",
-          "note": "record 已存在 → 复用原回执",
-          "startSec": 137.369,
-          "endSec": 140.259
-        },
-        {
-          "atRatio": 0.563,
-          "startLine": 268,
-          "endLine": 269,
-          "clause": "明确拒单就写冻结记录，后面的恢复请求进来也不会再折腾",
-          "note": "写 exit_rejected 冻结记录",
-          "startSec": 140.259,
-          "endSec": 145.426
+          "atRatio": 0.347,
+          "startLine": 215,
+          "endLine": 221,
+          "clause": "翻一眼硬盘上的账本文件：如果记录已经存在",
+          "note": "先查硬盘账本：已拒直接停，已交直接复用",
+          "startSec": 447.95,
+          "endSec": 459.854
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.003,
           "activeNodes": [
-            "dedup"
-          ],
-          "visitedNodes": [
-            "api",
-            "inv",
             "lock"
           ],
-          "activeEdges": [
-            "m3"
+          "visitedNodes": [
+            "api"
           ],
-          "clause": "前面已经交单就直接复用回执，明确拒单就写冻结记录",
-          "caption": "阶段 1 完结：单机做到防串包、防换壳、防重发",
-          "startSec": 133.659,
-          "endSec": 145.426
+          "activeEdges": [
+            "m1"
+          ],
+          "clause": "翻一眼硬盘上的账本文件",
+          "caption": "幂等第一关：先查本代账本，有记录直接复用",
+          "startSec": 441.661,
+          "endSec": 459.854
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 1,
-      "stepIdx": 2,
+      "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-12",
+      "id": "cue-23",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 6 章 · migration.py（筹备问路）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "6.2 def _get_or_submit_exit()",
+      "calledFrom": "由 prepare_local_exit() L206 调用",
+      "stepTitle": "6.2.2 无引擎指标（headless）时检查端点是否全暂停",
+      "section": "6. migration.py · headless 分支",
+      "label": "6.2.2 if not drained 分支：核对端点暂停状态",
+      "subtitle": "接下来看第 223 行的 if not drained 分支。前面 prestop.py 如果没查到推理引擎指标，drained 就会是假。这时不能盲目搬家，万一请求还在往里灌怎么办？所以第 228 行去查本机心跳，确认所有端点都是 headless 且处于 PAUSED 暂停状态才放行，否则直接拒单。",
+      "spoken": "接下来看第二百二十三行的 if not drained 分支。前面 prestop 如果没查到推理引擎指标，这个标记就会是假。这时不能盲目搬家，万一请求还在往里灌怎么办？所以第二百二十八行去查本机心跳，确认所有端点都是无头模式而且已经暂停才放行，否则直接拒单。",
+      "startSec": 460.254,
+      "endSec": 483.388,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "side": "RIGHT",
+        "startLine": 223,
+        "endLine": 233
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 223,
+          "endLine": 223,
+          "clause": "看第 223 行的 if not drained 分支",
+          "note": "未确认引擎排空时的兜底检查",
+          "startSec": 460.304,
+          "endSec": 472.284
+        },
+        {
+          "atRatio": 0.52,
+          "startLine": 227,
+          "endLine": 232,
+          "clause": "第 228 行去查本机心跳，确认所有端点都是 headless 且处于 PAUSED 暂停状态",
+          "note": "核对端点全部 PAUSED 才允许继续",
+          "startSec": 472.284,
+          "endSec": 483.388
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "api"
+          ],
+          "visitedNodes": [],
+          "activeEdges": [],
+          "clause": "确认所有端点都是 headless 且处于 PAUSED 暂停状态才放行",
+          "caption": "边界分支：headless 模式下严查端点全已暂停",
+          "startSec": 460.304,
+          "endSec": 483.388
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 1,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-24",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 6 章 · migration.py（筹备问路）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "6.2 def _get_or_submit_exit()",
+      "calledFrom": "由 prepare_local_exit() L206 调用",
+      "stepTitle": "6.2.3 关键调用：第 237 行向集群总调度问路",
+      "section": "6. migration.py · 向总调度问路",
+      "label": "6.2.3 关键调用：_plan_exit 向集群总调度要新家名单",
+      "subtitle": "前置检查都过了，本地管家终于要搬家，可它卡住了一个核心问题：它只管自己这一台机器，根本不知道全集群里哪台机器有空位。所以看第 237 行，它在循环里调用 _plan_exit 向集群总调度发请求问路：帮我挑个安全的新家！如果总调度说队友还没全停好，就睡 0.25 秒再问。下一章我们就跳去总调度看它怎么选新家。",
+      "spoken": "前置检查都过了，本地管家终于要搬家，可它卡住了一个核心问题，它只管自己这一台机器，根本不知道全集群里哪台机器有空位。所以看第二百三十七行，它在循环里向集群总调度发请求问路，帮我挑个安全的新家。如果总调度说队友还没全停好，就等零点二五秒再问。下一章我们就跳去总调度看它怎么选新家。",
+      "startSec": 483.838,
+      "endSec": 512.072,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "side": "RIGHT",
+        "startLine": 233,
+        "endLine": 244
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 237,
+          "endLine": 237,
+          "clause": "看第 237 行，它在循环里调用 _plan_exit 向集群总调度发请求问路",
+          "note": "关键调用！_plan_exit → 呼叫下一章总调度",
+          "startSec": 483.888,
+          "endSec": 503.758
+        },
+        {
+          "atRatio": 0.706,
+          "startLine": 238,
+          "endLine": 240,
+          "clause": "如果总调度说队友还没全停好，就睡 0.25 秒再问",
+          "note": "wait_for_ingress 为真时 0.25s 轮询等待",
+          "startSec": 503.758,
+          "endSec": 512.072
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "api"
+          ],
+          "visitedNodes": [],
+          "activeEdges": [],
+          "clause": "向集群总调度发请求问路：帮我挑个安全的新家",
+          "caption": "单机无全局视野 → 发请求向总调度问路挑新家",
+          "startSec": 483.888,
+          "endSec": 512.072
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 1,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-25",
       "mode": "code",
       "diagramId": "stage2_controller",
-      "section": "阶段 2 · 控制面选新家",
-      "label": "阶段 2 入口 · controller_api.py 接单",
-      "subtitle": "现在进入第二阶段，右边切到控制面选新家动画。单机不知道全集群状态，所以通过入口 controller_api.py 的 _plan_provider_exit 向控制面求助。",
-      "spoken": "现在进入第二阶段，右边切到控制面选新家动画。单机不知道全集群状态，所以通过入口 controller api 点 py 的 plan provider exit 向控制面求助。",
-      "startSec": 146.276,
-      "endSec": 159.529,
+      "chapter": "第 7 章 · controller_api.py（总调度接单）",
+      "chapterFile": "motor/controller/api_server/controller_api.py",
+      "funcTitle": "7.1 async def _plan_provider_exit()",
+      "calledFrom": "接听 migration.py L237 问路请求",
+      "stepTitle": "7.1.1 接听问路请求 + 校验源 IP/UID/超时",
+      "section": "7. controller_api.py · 总调度接单",
+      "label": "7.1.1 接听 L237 问路请求并校验身份",
+      "subtitle": "接听刚才第 237 行问路请求的，正是集群总调度这里的 _plan_provider_exit 接口，右边也切成了总调度选新家动画。第 704 行先做入门安检：确认发问的机器带来了合法的 IP、容器编号、和一到六百秒内的超时预算。",
+      "spoken": "接听刚才第二百三十七行问路请求的，正是集群总调度这里的接口，右边也切成了总调度选新家动画。第七百零四行先做入门安检，确认发问的机器带来了合法的地址、容器编号和一到六百秒内的超时预算。",
+      "startSec": 512.622,
+      "endSec": 531.704,
       "anchor": {
         "path": "motor/controller/api_server/controller_api.py",
         "side": "RIGHT",
         "startLine": 696,
-        "endLine": 722,
-        "symbol": "_plan_provider_exit"
+        "endLine": 715
+      },
+      "pointers": [
+        {
+          "atRatio": 0.003,
+          "startLine": 696,
+          "endLine": 696,
+          "clause": "接听刚才第 237 行问路请求的，正是集群总调度这里的 _plan_provider_exit 接口",
+          "note": "函数声明 async def _plan_provider_exit()",
+          "startSec": 512.672,
+          "endSec": 521.781
+        },
+        {
+          "atRatio": 0.48,
+          "startLine": 704,
+          "endLine": 709,
+          "clause": "第 704 行先做入门安检：确认发问的机器带来了合法的 IP、容器编号",
+          "note": "校验 source_ip / source_uid / timeout_sec",
+          "startSec": 521.781,
+          "endSec": 531.704
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.003,
+          "activeNodes": [
+            "ctrl"
+          ],
+          "visitedNodes": [],
+          "activeEdges": [],
+          "clause": "接听刚才第 237 行问路请求的，正是集群总调度这里的 _plan_provider_exit 接口",
+          "caption": "总调度接听单机问路请求 → 校验来源身份",
+          "startSec": 512.672,
+          "endSec": 531.704
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 2,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-26",
+      "mode": "code",
+      "diagramId": "stage2_controller",
+      "chapter": "第 7 章 · controller_api.py（总调度接单）",
+      "chapterFile": "motor/controller/api_server/controller_api.py",
+      "funcTitle": "7.1 async def _plan_provider_exit()",
+      "calledFrom": "接听 migration.py L237 问路请求",
+      "stepTitle": "7.1.2 后台线程转交 plan_provider_exit 规划",
+      "section": "7. controller_api.py · 转交规划",
+      "label": "7.1.2 后台线程调用 plan_provider_exit()",
+      "subtitle": "安检通过后，第 720 行同样用后台线程隔离，把任务转交给总调度内部的 plan_provider_exit 去真正挑新家，绝不阻塞总调度的心跳和调度接口。",
+      "spoken": "安检通过后，第七百二十行同样用后台线程隔离，把任务转交给总调度内部的规划函数去真正挑新家，绝不阻塞总调度的心跳和调度接口。",
+      "startSec": 532.104,
+      "endSec": 544.901,
+      "anchor": {
+        "path": "motor/controller/api_server/controller_api.py",
+        "side": "RIGHT",
+        "startLine": 718,
+        "endLine": 730
       },
       "pointers": [
         {
           "atRatio": 0.004,
-          "startLine": 696,
-          "endLine": 696,
-          "clause": "现在进入第二阶段",
-          "note": "函数声明 async def _plan_provider_exit()",
-          "startSec": 146.326,
-          "endSec": 151.196
-        },
-        {
-          "atRatio": 0.371,
-          "startLine": 704,
-          "endLine": 707,
-          "clause": "单机不知道全集群状态",
-          "note": "校验源 IP 与 UID",
-          "startSec": 151.196,
-          "endSec": 153.95
-        },
-        {
-          "atRatio": 0.579,
           "startLine": 720,
           "endLine": 722,
-          "clause": "通过入口 controller_api.py 的 _plan_provider_exit 向控制面求助",
-          "note": "丢进线程池调用 plan_provider_exit",
-          "startSec": 153.95,
-          "endSec": 159.529
+          "clause": "把任务转交给总调度内部的 plan_provider_exit 去真正挑新家",
+          "note": "关键调用！plan_provider_exit() → 下一章",
+          "startSec": 532.154,
+          "endSec": 544.901
         }
       ],
       "diagramSteps": [
@@ -1187,66 +2002,61 @@
           ],
           "visitedNodes": [],
           "activeEdges": [],
-          "clause": "通过入口 controller_api.py 的 _plan_provider_exit 向控制面求助",
-          "caption": "阶段 2 入口：控制面收到单机求助，准备挑安全新家",
-          "startSec": 146.326,
-          "endSec": 159.529
+          "clause": "把任务转交给总调度内部的 plan_provider_exit 去真正挑新家",
+          "caption": "后台线程转交规划服务，不卡死控制面",
+          "startSec": 532.154,
+          "endSec": 544.901
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-13",
+      "id": "cue-27",
       "mode": "code",
       "diagramId": "stage2_controller",
-      "section": "阶段 2 · 内部实现 kv_migration_service.py",
-      "label": "钻进控制面 · plan_provider_exit 筛同池节点",
-      "subtitle": "钻进内部的 plan_provider_exit：它先定好三十秒总截止时间，再从跨实例里挑出同缓存池、版本兼容的候选节点。",
-      "spoken": "钻进内部的 plan provider exit。它先定好三十秒总截止时间，再从跨实例里挑出同缓存池、版本兼容的候选节点。",
-      "startSec": 160.179,
-      "endSec": 170.997,
+      "chapter": "第 8 章 · kv_migration_service.py（选址）",
+      "chapterFile": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "funcTitle": "8.1 def plan_provider_exit()",
+      "calledFrom": "由 controller_api.py L721 调用",
+      "stepTitle": "8.1.1 锁死 30s 总截止时间",
+      "section": "8. kv_migration_service.py · 锁限时",
+      "label": "8.1.1 锁死总截止时间 deadline",
+      "subtitle": "顺着第 721 行点进总调度的规划函数 plan_provider_exit。开头第 254 行先把总截止时间定死，后面不管去查 K8s 还是逐个问候选机器剩余内存，全都要共用这把倒计时尺子，绝不能超时。",
+      "spoken": "顺着第七百二十一行点进总调度的规划函数。开头第二百五十四行先把总截止时间定死，后面不管去查 K8s 还是逐个问候选机器剩余内存，全都要共用这把倒计时尺子，绝不能超时。",
+      "startSec": 545.351,
+      "endSec": 562.639,
       "anchor": {
         "path": "motor/controller/fault_tolerance/kv_migration_service.py",
         "side": "RIGHT",
         "startLine": 245,
-        "endLine": 275,
-        "symbol": "plan_provider_exit"
+        "endLine": 260
       },
       "pointers": [
         {
-          "atRatio": 0.005,
+          "atRatio": 0.003,
           "startLine": 245,
           "endLine": 245,
-          "clause": "钻进内部的 plan_provider_exit",
+          "clause": "顺着第 721 行点进总调度的规划函数 plan_provider_exit",
           "note": "函数声明 def plan_provider_exit()",
-          "startSec": 160.229,
-          "endSec": 163.179
+          "startSec": 545.401,
+          "endSec": 550.883
         },
         {
-          "atRatio": 0.277,
+          "atRatio": 0.32,
           "startLine": 254,
           "endLine": 255,
-          "clause": "它先定好三十秒总截止时间",
-          "note": "锁死 deadline = monotonic() + 30s",
-          "startSec": 163.179,
-          "endSec": 165.909
-        },
-        {
-          "atRatio": 0.53,
-          "startLine": 272,
-          "endLine": 273,
-          "clause": "再从跨实例里挑出同缓存池、版本兼容的候选节点",
-          "note": "筛选跨实例同池候选节点",
-          "startSec": 165.909,
-          "endSec": 170.997
+          "clause": "开头第 254 行先把总截止时间定死",
+          "note": "锁死总 deadline",
+          "startSec": 550.883,
+          "endSec": 562.639
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.005,
+          "atRatio": 0.003,
           "activeNodes": [
             "plan"
           ],
@@ -1256,66 +2066,198 @@
           "activeEdges": [
             "c1"
           ],
-          "clause": "再从跨实例里挑出同缓存池、版本兼容的候选节点",
-          "caption": "步骤 2：锁死 30s 预算，先筛出同缓存池的跨实例候选",
-          "startSec": 160.229,
-          "endSec": 170.997
+          "clause": "先把总截止时间定死",
+          "caption": "规划入口：锁死全局 deadline 倒计时",
+          "startSec": 545.401,
+          "endSec": 562.639
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 2,
-      "stepIdx": 2,
+      "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-14",
+      "id": "cue-28",
       "mode": "code",
       "diagramId": "stage2_controller",
-      "section": "阶段 2 · 内部实现 scale_in_migration.py",
-      "label": "钻进控制面 · ScaleInIngress 对齐多卡节奏",
-      "subtitle": "如果是一台多机大实例缩容，各张卡退出有快有慢。scale_in_migration.py 里的 ScaleInIngress.resolve 专门把同一代成员对齐节奏，防止漏搬。",
-      "spoken": "如果是一台多机大实例缩容，各张卡退出有快有慢。scale in migration 点 py 里的 ScaleInIngress resolve，专门把同一代成员对齐节奏，防止漏搬。",
-      "startSec": 171.647,
-      "endSec": 184.921,
+      "chapter": "第 8 章 · kv_migration_service.py（选址）",
+      "chapterFile": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "funcTitle": "8.1 def plan_provider_exit()",
+      "calledFrom": "由 controller_api.py L721 调用",
+      "stepTitle": "8.1.2 初筛同缓存池、跨实例、版本兼容的候选人",
+      "section": "8. kv_migration_service.py · 初筛新家",
+      "label": "8.1.2 cross_instance_targets 初筛同池新家",
+      "subtitle": "接着看第 272 行，总调度翻开全集群花名册，先把本实例自己的机器全部排除掉，再从其他活着的实例里初筛出一批候选机器。筛选标准很清晰：必须在同一个缓存池里，而且软件和协议版本兼容，搬过去能直接读。",
+      "spoken": "接着看第二百七十二行，总调度翻开全集群花名册，先把本实例自己的机器全部排除掉，再从其他活着的实例里初筛出一批候选机器。筛选标准很清晰，必须在同一个缓存池里，而且版本兼容，搬过去能直接读。",
+      "startSec": 563.039,
+      "endSec": 583.094,
       "anchor": {
-        "path": "motor/controller/fault_tolerance/scale_in_migration.py",
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
         "side": "RIGHT",
-        "startLine": 41,
-        "endLine": 75,
-        "symbol": "ScaleInIngress.resolve"
+        "startLine": 270,
+        "endLine": 275
       },
       "pointers": [
         {
-          "atRatio": 0.004,
-          "startLine": 41,
-          "endLine": 41,
-          "clause": "scale_in_migration.py 里的 ScaleInIngress.resolve",
-          "note": "函数声明 def resolve()",
-          "startSec": 171.697,
-          "endSec": 174.377
+          "atRatio": 0.002,
+          "startLine": 272,
+          "endLine": 272,
+          "clause": "从其他活着的实例里初筛出一批候选机器",
+          "note": "cross_instance_targets 筛同池跨实例候选",
+          "startSec": 563.089,
+          "endSec": 578.029
         },
         {
-          "atRatio": 0.206,
-          "startLine": 50,
-          "endLine": 52,
-          "clause": "各张卡退出有快有慢",
-          "note": "按 UID 分组记录同代退场成员",
-          "startSec": 174.377,
-          "endSec": 181.217
-        },
-        {
-          "atRatio": 0.721,
-          "startLine": 58,
-          "endLine": 63,
-          "clause": "专门把同一代成员对齐节奏，防止漏搬",
-          "note": "核对同代成员 UID 未换代",
-          "startSec": 181.217,
-          "endSec": 184.921
+          "atRatio": 0.747,
+          "startLine": 273,
+          "endLine": 273,
+          "clause": "必须在同一个缓存池里，而且软件和协议版本兼容",
+          "note": "紧接着调用 retained_scale_in_targets 查 K8s",
+          "startSec": 578.029,
+          "endSec": 583.094
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.002,
+          "activeNodes": [
+            "plan"
+          ],
+          "visitedNodes": [
+            "ctrl"
+          ],
+          "activeEdges": [
+            "c1"
+          ],
+          "clause": "从其他活着的实例里初筛出一批候选机器",
+          "caption": "初筛跨实例、同缓存池、版本兼容的候选节点",
+          "startSec": 563.089,
+          "endSec": 583.094
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 2,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-29",
+      "mode": "code",
+      "diagramId": "stage2_controller",
+      "chapter": "第 8 章 · kv_migration_service.py（选址）",
+      "chapterFile": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "funcTitle": "8.1 def plan_provider_exit()",
+      "calledFrom": "由 controller_api.py L721 调用",
+      "stepTitle": "8.1.3 精妙的剩余时间均分：查空间绝不耗光搬家时间",
+      "section": "8. kv_migration_service.py · 时间均分",
+      "label": "8.1.3 查询候选节点剩余空间时的时间均分算法",
+      "subtitle": "选完候选机器后，还要逐个问它们剩多少内存。看第 282 行这个很贴心的算法：把剩余时间除以「还没问的候选人数加一」。为什么要加一？就是故意给后面的真正搬家留出一份时间，绝不会因为某一台候选机器网络卡顿，把三十秒预算全浪费在打听空间上。",
+      "spoken": "选完候选机器后，还要逐个问它们剩多少内存。看第二百八十二行这个很贴心的算法，把剩余时间除以还没问的候选人数加一。为什么要加一呢？就是故意给后面的真正搬家留出一份时间，绝不会因为某一台候选机器网络卡顿，把三十秒预算全浪费在打听空间上。",
+      "startSec": 583.494,
+      "endSec": 606.987,
+      "anchor": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "side": "RIGHT",
+        "startLine": 276,
+        "endLine": 288
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 276,
+          "endLine": 279,
+          "clause": "还要逐个问它们剩多少内存",
+          "note": "inventory() 逐个查候选节点剩余容量",
+          "startSec": 583.544,
+          "endSec": 591.184
+        },
+        {
+          "atRatio": 0.327,
+          "startLine": 282,
+          "endLine": 285,
+          "clause": "把剩余时间除以「还没问的候选人数加一」",
+          "note": "remaining /= (candidates_left + 1) 留足搬家预算",
+          "startSec": 591.184,
+          "endSec": 606.987
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "plan"
+          ],
+          "visitedNodes": [
+            "ctrl"
+          ],
+          "activeEdges": [
+            "c1"
+          ],
+          "clause": "故意给后面的真正搬家留出一份时间",
+          "caption": "精细预算分配：查容量绝不侵占真正搬家的时间",
+          "startSec": 583.544,
+          "endSec": 606.987
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 2,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-30",
+      "mode": "code",
+      "diagramId": "stage2_controller",
+      "chapter": "第 9 章 · scale_in_migration.py（避坑）",
+      "chapterFile": "motor/controller/fault_tolerance/scale_in_migration.py",
+      "funcTitle": "9.1 ScaleInIngress.resolve()",
+      "calledFrom": "由 plan_provider_exit() 调用",
+      "stepTitle": "9.1.1 多卡大实例齐步走，防快慢不一漏搬",
+      "section": "9. scale_in_migration.py · 多卡对齐",
+      "label": "9.1.1 ScaleInIngress.resolve() 对齐多卡进度",
+      "subtitle": "刚才第 273 行还调用了 scale_in_migration.py，专门避开缩容里的两个大坑。第一个坑看第 41 行 resolve：大模型往往好几张卡合起来当一个大实例，缩容时有的卡收工快、有的卡慢。这里按编号把同一批退场的队友归成一组，等大家进度对齐再一起放行，防止有的卡漏搬。",
+      "spoken": "刚才第二百七十三行还调用了这个缩容辅助文件，专门避开缩容里的两个大坑。第一个坑看第四十一行，大模型往往好几张卡合起来当一个大实例，缩容时有的卡收工快、有的卡慢。这里按编号把同一批退场的队友归成一组，等大家进度对齐再一起放行，防止有的卡漏搬。",
+      "startSec": 607.437,
+      "endSec": 631.988,
+      "anchor": {
+        "path": "motor/controller/fault_tolerance/scale_in_migration.py",
+        "side": "RIGHT",
+        "startLine": 41,
+        "endLine": 66
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 41,
+          "endLine": 41,
+          "clause": "第一个坑看第 41 行 resolve",
+          "note": "函数声明 def resolve()",
+          "startSec": 607.487,
+          "endSec": 624.464
+        },
+        {
+          "atRatio": 0.694,
+          "startLine": 50,
+          "endLine": 52,
+          "clause": "按编号把同一批退场的队友归成一组",
+          "note": "加锁按 UID 登记同批退场队友",
+          "startSec": 624.464,
+          "endSec": 627.617
+        },
+        {
+          "atRatio": 0.822,
+          "startLine": 58,
+          "endLine": 63,
+          "clause": "等大家进度对齐再一起放行，防止有的卡漏搬",
+          "note": "核对同代成员一致，齐步退场",
+          "startSec": 627.617,
+          "endSec": 631.988
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
           "activeNodes": [
             "ing"
           ],
@@ -1326,66 +2268,61 @@
           "activeEdges": [
             "c2"
           ],
-          "clause": "专门把同一代成员对齐节奏，防止漏搬",
-          "caption": "步骤 3：多机大实例缩容时，把多张卡的退场步调对齐",
-          "startSec": 171.697,
-          "endSec": 184.921
+          "clause": "把同一批退场的队友归成一组，等大家进度对齐再一起放行",
+          "caption": "避坑 1：多卡大实例按同代归组对齐进度",
+          "startSec": 607.487,
+          "endSec": 631.988
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 2,
-      "stepIdx": 0,
+      "stepIdx": 1,
       "nodeId": null
     },
     {
-      "id": "cue-15",
+      "id": "cue-31",
       "mode": "code",
       "diagramId": "stage2_controller",
-      "section": "阶段 2 · 内部实现 scale_in_migration.py",
-      "label": "钻进控制面 · K8s 反查踢掉同批下线邻居",
-      "subtitle": "最关键的一招在下面的 retained_scale_in_targets：直接去查 K8s 集群，把这一批同样要缩掉的邻居打红叉踢掉，只把缓存搬给稳稳留下的新家。",
-      "spoken": "最关键的一招在下面的 retained scale in targets。直接去查 K8s 集群，把这一批同样要缩掉的邻居踢出名单，只把缓存搬给稳稳留下的新家。",
-      "startSec": 185.571,
-      "endSec": 198.605,
+      "chapter": "第 9 章 · scale_in_migration.py（避坑）",
+      "chapterFile": "motor/controller/fault_tolerance/scale_in_migration.py",
+      "funcTitle": "9.2 def retained_scale_in_targets()",
+      "calledFrom": "由 plan_provider_exit() L273 调用",
+      "stepTitle": "9.2.1 为什么要反查 K8s：绝不搬给也要下班的邻居",
+      "section": "9. scale_in_migration.py · 查 K8s 原因",
+      "label": "9.2.1 为什么必须反查 K8s 集群？",
+      "subtitle": "第二个坑是最精彩的一招，看第 261 行。想象一下：K8s 一次要缩掉三台机器，如果你辛辛苦苦把缓存搬给了隔壁邻居，结果下一秒邻居也要被 K8s 关机，那缓存不就白搬了吗？所以第 266 行直接连上 K8s 接口去问：这一批到底谁会真正留下来？",
+      "spoken": "第二个坑是最精彩的一招，看第二百六十一行。想象一下，K8s 一次要缩掉三台机器，如果你辛辛苦苦把缓存搬给了隔壁邻居，结果下一秒邻居也要被关机，那缓存不就白搬了吗？所以第二百六十六行直接连上 K8s 接口去问，这一批到底谁会真正留下来。",
+      "startSec": 632.438,
+      "endSec": 656.409,
       "anchor": {
         "path": "motor/controller/fault_tolerance/scale_in_migration.py",
         "side": "RIGHT",
         "startLine": 261,
-        "endLine": 272,
-        "symbol": "retained_scale_in_targets"
+        "endLine": 268
       },
       "pointers": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.002,
           "startLine": 261,
           "endLine": 261,
-          "clause": "最关键的一招在下面的 retained_scale_in_targets",
+          "clause": "第二个坑是最精彩的一招，看第 261 行",
           "note": "函数声明 def retained_scale_in_targets()",
-          "startSec": 185.621,
-          "endSec": 190.051
+          "startSec": 632.488,
+          "endSec": 647.3
         },
         {
-          "atRatio": 0.344,
+          "atRatio": 0.62,
           "startLine": 266,
           "endLine": 268,
-          "clause": "直接去查 K8s 集群",
-          "note": "_survivors 直连 K8s API 反查",
-          "startSec": 190.051,
-          "endSec": 192.461
-        },
-        {
-          "atRatio": 0.529,
-          "startLine": 269,
-          "endLine": 271,
-          "clause": "把这一批同样要缩掉的邻居打红叉踢掉，只把缓存搬给稳稳留下的新家",
-          "note": "只保留稳稳存活的目标",
-          "startSec": 192.461,
-          "endSec": 198.605
+          "clause": "第 266 行直接连上 K8s 接口去问：这一批到底谁会真正留下来",
+          "note": "直连 K8s API 反查留存副本",
+          "startSec": 647.3,
+          "endSec": 656.409
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.002,
           "activeNodes": [
             "k8s"
           ],
@@ -1397,131 +2334,896 @@
           "activeEdges": [
             "c3"
           ],
-          "clause": "把这一批同样要缩掉的邻居打红叉踢掉，只把缓存搬给稳稳留下的新家",
-          "caption": "阶段 2 完结：K8s 反查确保不会白忙一场搬给即将下线的邻居",
-          "startSec": 185.621,
-          "endSec": 198.605
+          "clause": "直接连上 K8s 接口去问：这一批到底谁会真正留下来",
+          "caption": "避坑 2：反查 K8s 防止把缓存搬给同批下线邻居",
+          "startSec": 632.488,
+          "endSec": 656.409
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 1,
       "nodeId": null
     },
     {
-      "id": "cue-16",
+      "id": "cue-32",
       "mode": "code",
-      "diagramId": "stage3_fault",
-      "section": "阶段 3 · 故障并发撤离",
-      "label": "阶段 3 入口 · evacuate_instance() 并发抢救",
-      "subtitle": "最后进入第三阶段，右边切到故障抢救动画。当整台实例突然出故障，入口 evacuate_instance 会用线程池把所有源节点并发拉起撤离，到点立刻放行不拖慢恢复。",
-      "spoken": "最后进入第三阶段，右边切到故障抢救动画。当整台实例突然出故障，入口 evacuate instance 会用线程池把所有源节点并发拉起撤离，到点立刻放行，绝不拖慢恢复。",
-      "startSec": 199.455,
-      "endSec": 215.226,
+      "diagramId": "stage2_controller",
+      "chapter": "第 9 章 · scale_in_migration.py（避坑）",
+      "chapterFile": "motor/controller/fault_tolerance/scale_in_migration.py",
+      "funcTitle": "9.2 def retained_scale_in_targets()",
+      "calledFrom": "由 plan_provider_exit() L273 调用",
+      "stepTitle": "9.2.2 只保留稳稳存活的新家返回给本地管家",
+      "section": "9. scale_in_migration.py · 返回安全名单",
+      "label": "9.2.2 过滤出稳稳存活的留存节点",
+      "subtitle": "拿到 K8s 的留存名单后，第 269 行一刀切掉所有同样在缩容名单里的邻居，只留下稳稳存活的机器。到这里，集群总调度就把这份万无一失的安全新家名单，传回了本地管家。",
+      "spoken": "拿到 K8s 的留存名单后，第二百六十九行一刀切掉所有同样在缩容名单里的邻居，只留下稳稳存活的机器。到这里，集群总调度就把这份万无一失的安全新家名单，传回了本地管家。",
+      "startSec": 656.809,
+      "endSec": 673.887,
       "anchor": {
-        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "path": "motor/controller/fault_tolerance/scale_in_migration.py",
         "side": "RIGHT",
-        "startLine": 168,
-        "endLine": 212,
-        "symbol": "evacuate_instance"
+        "startLine": 268,
+        "endLine": 273
       },
       "pointers": [
         {
           "atRatio": 0.003,
-          "startLine": 168,
-          "endLine": 168,
-          "clause": "入口 evacuate_instance",
-          "note": "函数声明 def evacuate_instance()",
-          "startSec": 199.505,
-          "endSec": 208.421
-        },
-        {
-          "atRatio": 0.569,
-          "startLine": 203,
-          "endLine": 206,
-          "clause": "会用线程池把所有源节点并发拉起撤离",
-          "note": "ThreadPoolExecutor 并发发车并 wait",
-          "startSec": 208.421,
-          "endSec": 212.445
-        },
-        {
-          "atRatio": 0.824,
-          "startLine": 207,
-          "endLine": 212,
-          "clause": "到点立刻放行不拖慢恢复",
-          "note": "共享 deadline 到点即放行",
-          "startSec": 212.445,
-          "endSec": 215.226
+          "startLine": 269,
+          "endLine": 271,
+          "clause": "第 269 行一刀切掉所有同样在缩容名单里的邻居，只留下稳稳存活的机器",
+          "note": "剔除同批下线节点，返回安全目标",
+          "startSec": 656.859,
+          "endSec": 673.887
         }
       ],
       "diagramSteps": [
         {
           "atRatio": 0.003,
+          "activeNodes": [
+            "k8s"
+          ],
+          "visitedNodes": [
+            "ctrl",
+            "plan",
+            "ing"
+          ],
+          "activeEdges": [
+            "c3"
+          ],
+          "clause": "把这份万无一失的安全新家名单，传回了本地管家",
+          "caption": "安全新家名单出炉 → 传回本地管家准备发车",
+          "startSec": 656.859,
+          "endSec": 673.887
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 2,
+      "stepIdx": 1,
+      "nodeId": null
+    },
+    {
+      "id": "cue-33",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 10 章 · migration.py（发车验货）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "10.1 _get_or_submit_exit() 拿到名单",
+      "calledFrom": "收到总调度 L237 返回的安全名单",
+      "stepTitle": "10.1.1 复核源/目标绝不重叠 → L256 正式发车",
+      "section": "10. migration.py · 拿到名单发车",
+      "label": "10.1.1 复核安全名单 → 第 256 行发车",
+      "subtitle": "现在我们顺着返回结果，回到本地管家 migration.py 第 245 行，右边也切回本地管家动画。管家拿到总调度的名单并不盲信，第 249 行亲自验算一遍：源卡和目标卡绝不能有重叠，自己绝不能搬给自己！确认无误，第 256 行正式调用 submit_directed_drain 发车搬家。",
+      "spoken": "现在我们顺着返回结果，回到本地管家 migration 点 py 第二百四十五行，右边也切回本地管家动画。管家拿到总调度的名单并不盲信，第二百四十九行亲自验算一遍，源卡和目标卡绝不能有重叠，自己绝不能搬给自己。确认无误，第二百五十六行正式调用发车函数把缓存搬过去。",
+      "startSec": 674.387,
+      "endSec": 700.083,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "side": "RIGHT",
+        "startLine": 245,
+        "endLine": 259
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 245,
+          "endLine": 250,
+          "clause": "第 249 行亲自验算一遍：源卡和目标卡绝不能有重叠",
+          "note": "校验 src_ranks 与 dst_ranks 零重叠",
+          "startSec": 674.437,
+          "endSec": 691.86
+        },
+        {
+          "atRatio": 0.68,
+          "startLine": 256,
+          "endLine": 258,
+          "clause": "第 256 行正式调用 submit_directed_drain 发车搬家",
+          "note": "关键调用！submit_directed_drain() → 下一幕",
+          "startSec": 691.86,
+          "endSec": 700.083
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "lock"
+          ],
+          "visitedNodes": [
+            "api"
+          ],
+          "activeEdges": [
+            "m1"
+          ],
+          "clause": "正式调用 submit_directed_drain 发车搬家",
+          "caption": "复核源与目标零重叠 → 正式调用发车函数",
+          "startSec": 674.437,
+          "endSec": 700.083
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 1,
+      "stepIdx": 1,
+      "nodeId": null
+    },
+    {
+      "id": "cue-34",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 10 章 · migration.py（发车验货）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "10.2 def submit_directed_drain()",
+      "calledFrom": "由 _get_or_submit_exit() L256 调用",
+      "stepTitle": "10.2.1 抢单机锁 + 独占写硬盘意图 + fsync 落盘",
+      "section": "10. migration.py · 上锁记账防重发",
+      "label": "10.2.1 抢锁 + 落盘记账，绝不重复搬两遍",
+      "subtitle": "顺着第 256 行点进第 120 行发车函数。这里解决了最棘手的并发冲突：万一容器自己喊搬家，同时总调度以为它坏了也来喊搬家，两拨人撞一起就会重复搬两遍。所以第 137 行先抢单机锁，检查如果已经记过账直接复用；没记过就先用独占模式往硬盘写下意图文件，发完后再用 fsync 原子替换写进回执，哪怕半路断电也不会发重。",
+      "spoken": "顺着第二百五十六行点进第一百二十行发车函数。这里解决了最棘手的并发冲突，万一容器自己喊搬家，同时总调度以为它坏了也来喊搬家，两拨人撞一起就会重复搬两遍。所以第一百三十七行先抢单机锁，检查如果已经记过账直接复用。没记过就先往硬盘写下意图文件，发完后再原子落盘写进回执，哪怕半路断电也不会发重。",
+      "startSec": 700.533,
+      "endSec": 732.112,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "side": "RIGHT",
+        "startLine": 120,
+        "endLine": 187
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 120,
+          "endLine": 120,
+          "clause": "顺着第 256 行点进第 120 行发车函数",
+          "note": "函数声明 def submit_directed_drain()",
+          "startSec": 700.583,
+          "endSec": 713.796
+        },
+        {
+          "atRatio": 0.42,
+          "startLine": 137,
+          "endLine": 145,
+          "clause": "第 137 行先抢单机锁，检查如果已经记过账直接复用",
+          "note": "submission_guard 抢锁 + 已有账本直接复用",
+          "startSec": 713.796,
+          "endSec": 726.753
+        },
+        {
+          "atRatio": 0.83,
+          "startLine": 180,
+          "endLine": 186,
+          "clause": "发完后再用 fsync 原子替换写进回执，哪怕半路断电也不会发重",
+          "note": "ack.tmp + fsync + replace 原子落盘",
+          "startSec": 726.753,
+          "endSec": 732.112
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "lock"
+          ],
+          "visitedNodes": [
+            "api"
+          ],
+          "activeEdges": [
+            "m1"
+          ],
+          "clause": "先抢单机锁，检查如果已经记过账直接复用",
+          "caption": "先记账再发车 + fsync 原子落盘，绝对防止搬两遍",
+          "startSec": 700.583,
+          "endSec": 732.112
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 1,
+      "stepIdx": 1,
+      "nodeId": null
+    },
+    {
+      "id": "cue-35",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 10 章 · migration.py（发车验货）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "10.3 def drain_inventory()",
+      "calledFrom": "发车前盘点本地库存时调用",
+      "stepTitle": "10.3.1 盘点前后查两遍进程号，防后台重启换壳",
+      "section": "10. migration.py · 搬前盘点",
+      "label": "10.3.1 盘点前后查两遍进程号防换壳",
+      "subtitle": "顺带看上面第 96 行的盘点函数。查询本机剩多少缓存时，为了防止刚查完库存，底层的缓存子进程突然崩溃重启、数据全换了一批，代码故意在查询前后查了两遍进程号，第 114 行确认中途没重启过，才认为这份库存清单有效。",
+      "spoken": "顺带看上面第九十六行的盘点函数。查询本机剩多少缓存时，为了防止刚查完库存，底层的缓存子进程突然崩溃重启、数据全换了一批，代码故意在查询前后查了两遍进程号，第一百一十四行确认中途没重启过，才认为这份库存清单有效。",
+      "startSec": 732.612,
+      "endSec": 754.849,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "side": "RIGHT",
+        "startLine": 96,
+        "endLine": 118
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 96,
+          "endLine": 96,
+          "clause": "看上面第 96 行的盘点函数",
+          "note": "函数声明 def drain_inventory()",
+          "startSec": 732.662,
+          "endSec": 745.882
+        },
+        {
+          "atRatio": 0.597,
+          "startLine": 102,
+          "endLine": 103,
+          "clause": "代码故意在查询前后查了两遍进程号",
+          "note": "第 1 次读取活体存储进程号",
+          "startSec": 745.882,
+          "endSec": 748.623
+        },
+        {
+          "atRatio": 0.72,
+          "startLine": 114,
+          "endLine": 115,
+          "clause": "第 114 行确认中途没重启过，才认为这份库存清单有效",
+          "note": "第 2 次比对进程号，防重启换壳",
+          "startSec": 748.623,
+          "endSec": 754.849
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "inv"
+          ],
+          "visitedNodes": [
+            "api",
+            "lock"
+          ],
+          "activeEdges": [
+            "m2"
+          ],
+          "clause": "在查询前后查了两遍进程号，确认中途没重启过",
+          "caption": "搬前盘点：两遍进程号核验，杜绝重启换壳",
+          "startSec": 732.662,
+          "endSec": 754.849
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 1,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-36",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 10 章 · migration.py（发车验货）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "10.4 def start_drain()",
+      "calledFrom": "由 submit_directed_drain() L168 调用",
+      "stepTitle": "10.4.1 真正向底层 Memcache 引擎发出搬运指令",
+      "section": "10. migration.py · 下达搬运命令",
+      "label": "10.4.1 start_drain() 向底层发 POST /drain_jobs",
+      "subtitle": "刚才第 168 行真正把数据发出去的，就是第 271 行 start_drain。它把之前贴好的本机节点标签和总调度挑好的目标机器名单打包好，第 287 行向底层 Memcache 引擎发 POST 请求，拿到一个唯一的搬家任务号 drain_id 回来。",
+      "spoken": "刚才第一百六十八行真正把数据发出去的，就是第二百七十一行 start drain。它把之前贴好的本机节点标签和总调度挑好的目标机器名单打包好，第二百八十七行向底层缓存引擎发出请求，拿到一个唯一的搬家任务号回来。",
+      "startSec": 755.299,
+      "endSec": 775.301,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "side": "RIGHT",
+        "startLine": 271,
+        "endLine": 292
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 271,
+          "endLine": 271,
+          "clause": "就是第 271 行 start_drain",
+          "note": "函数声明 def start_drain()",
+          "startSec": 755.349,
+          "endSec": 766.5
+        },
+        {
+          "atRatio": 0.56,
+          "startLine": 282,
+          "endLine": 288,
+          "clause": "第 287 行向底层 Memcache 引擎发 POST 请求，拿到一个唯一的搬家任务号",
+          "note": "POST /api/v1/drain_jobs 下达搬运指令",
+          "startSec": 766.5,
+          "endSec": 775.301
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "lock"
+          ],
+          "visitedNodes": [
+            "api",
+            "inv"
+          ],
+          "activeEdges": [
+            "m2"
+          ],
+          "clause": "向底层 Memcache 引擎发 POST 请求，拿到一个唯一的搬家任务号",
+          "caption": "真正发车：向底层 Memcache 引擎下发搬运任务",
+          "startSec": 755.349,
+          "endSec": 775.301
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 1,
+      "stepIdx": 1,
+      "nodeId": null
+    },
+    {
+      "id": "cue-37",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 10 章 · migration.py（发车验货）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "10.5 def _exit_receipt_or_reject()",
+      "calledFrom": "选址失败或前置条件不满足时调用",
+      "stepTitle": "10.5.1 明确拒单时写冻结记录，锁死状态防折腾",
+      "section": "10. migration.py · 冻结拒单",
+      "label": "10.5.1 选址失败时写 exit_rejected 冻结记录",
+      "subtitle": "万一刚才没挑到合适的安全新家，就会走进第 260 行这个函数。它先上锁看一眼：如果刚才故障恢复已经抢先发车了，就复用那份回执；如果确实没人发车，第 268 行就往账本里写上一笔冻结拒绝记录，把状态锁死，避免后面再有重试请求进来折腾。",
+      "spoken": "万一刚才没挑到合适的安全新家，就会走进第二百六十行这个函数。它先上锁看一眼，如果刚才故障恢复已经抢先发车了，就复用那份回执。如果确实没人发车，第二百六十八行就往账本里写上一笔冻结拒绝记录，把状态锁死，避免后面再有重试请求进来折腾。",
+      "startSec": 775.701,
+      "endSec": 799.495,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "side": "RIGHT",
+        "startLine": 260,
+        "endLine": 270
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 260,
+          "endLine": 260,
+          "clause": "就会走进第 260 行这个函数",
+          "note": "函数声明 def _exit_receipt_or_reject()",
+          "startSec": 775.751,
+          "endSec": 783.581
+        },
+        {
+          "atRatio": 0.331,
+          "startLine": 264,
+          "endLine": 265,
+          "clause": "如果刚才故障恢复已经抢先发车了，就复用那份回执",
+          "note": "已有记录直接复用原回执",
+          "startSec": 783.581,
+          "endSec": 791.167
+        },
+        {
+          "atRatio": 0.65,
+          "startLine": 268,
+          "endLine": 269,
+          "clause": "第 268 行就往账本里写上一笔冻结拒绝记录",
+          "note": "写入 exit_rejected 冻结记录，锁死状态",
+          "startSec": 791.167,
+          "endSec": 799.495
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "dedup"
+          ],
+          "visitedNodes": [
+            "api",
+            "lock",
+            "inv"
+          ],
+          "activeEdges": [
+            "m3"
+          ],
+          "clause": "往账本里写上一笔冻结拒绝记录，把状态锁死",
+          "caption": "异常分支兜底：明确拒单写冻结记录，防后续反复重试",
+          "startSec": 775.751,
+          "endSec": 799.495
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 1,
+      "stepIdx": 1,
+      "nodeId": null
+    },
+    {
+      "id": "cue-38",
+      "mode": "code",
+      "diagramId": "stage1_memcache",
+      "chapter": "第 10 章 · migration.py（发车验货）",
+      "chapterFile": "motor/node_manager/core/services/memcache/migration.py",
+      "funcTitle": "10.6 query_drain() & cancel_drain()",
+      "calledFrom": "由公共状态机轮询与超时触发",
+      "stepTitle": "10.6.1 严格验货拦截假成功 + 超时清理残局",
+      "section": "10. migration.py · 验货与取消",
+      "label": "10.6.1 query_drain 拦截假成功 & cancel_drain 清理",
+      "subtitle": "车发出去以后，就靠第 302 行 query_drain 反复验货。它特别严格：第 328 行哪怕底层嘴上说完成了，只要发现还有失败或者跳过的缓存块，就强制降级判成失败，绝不糊弄；要是超时还没搬完，就由下面第 340 行 cancel_drain 把残余任务取消清理干净。",
+      "spoken": "车发出去以后，就靠第三百零二行查询函数反复验货。它特别严格，第三百二十八行哪怕底层嘴上说完成了，只要发现还有失败或者跳过的缓存块，就强制降级判成失败，绝不糊弄。要是超时还没搬完，就由下面第三百四十行取消函数把残余任务清理干净。",
+      "startSec": 799.945,
+      "endSec": 824.468,
+      "anchor": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "side": "RIGHT",
+        "startLine": 302,
+        "endLine": 350
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 302,
+          "endLine": 302,
+          "clause": "就靠第 302 行 query_drain 反复验货",
+          "note": "函数声明 def query_drain()",
+          "startSec": 799.995,
+          "endSec": 810.555
+        },
+        {
+          "atRatio": 0.433,
+          "startLine": 328,
+          "endLine": 335,
+          "clause": "只要发现还有失败或者跳过的缓存块，就强制降级判成失败",
+          "note": "拦截假成功：有失败/跳过块一律降级 failed",
+          "startSec": 810.555,
+          "endSec": 819.86
+        },
+        {
+          "atRatio": 0.812,
+          "startLine": 340,
+          "endLine": 348,
+          "clause": "由下面第 340 行 cancel_drain 把残余任务取消清理干净",
+          "note": "def cancel_drain() 超时取消清理",
+          "startSec": 819.86,
+          "endSec": 824.468
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "dedup"
+          ],
+          "visitedNodes": [
+            "api",
+            "lock",
+            "inv"
+          ],
+          "activeEdges": [
+            "m3"
+          ],
+          "clause": "只要发现还有失败或者跳过的缓存块，就强制降级判成失败",
+          "caption": "严格终态验货：拦截假成功，超时清理残局",
+          "startSec": 799.995,
+          "endSec": 824.468
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 4,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-39",
+      "mode": "code",
+      "diagramId": "overview",
+      "chapter": "第 11 章 · kv_migration.py（公共状态机）",
+      "chapterFile": "motor/common/utils/kv_migration.py",
+      "funcTitle": "11.1 def run_directed_drain()",
+      "calledFrom": "被路线一(migration.py L205)与路线二(L113)共用",
+      "stepTitle": "11.1.1 统一轮询循环：每 0.2 秒查一次，无视偶发断网",
+      "section": "11. kv_migration.py · 公共状态机",
+      "label": "11.1.1 两条路线共用的统一轮询状态机",
+      "subtitle": "刚才反复提到的公共状态机就在 motor/common/utils/kv_migration.py 第 29 行，两条路线共用同一套逻辑。第 40 行先发车拿单号，第 46 行起每 0.2 秒轮询一次进度，直到拿到明确终态才返回；而且注意第 56 行：轮询途中万一偶发一次网络抖动报错，它会记下来继续等，绝不草率放行。",
+      "spoken": "刚才反复提到的公共状态机就在通用工具文件第二十九行，两条路线共用同一套逻辑。第四十行先发车拿单号，第四十六行起每零点二秒轮询一次进度，直到拿到明确终态才返回。而且注意第五十六行，轮询途中万一偶发一次网络抖动报错，它会记下来继续等，绝不草率放行。",
+      "startSec": 824.968,
+      "endSec": 850.47,
+      "anchor": {
+        "path": "motor/common/utils/kv_migration.py",
+        "side": "RIGHT",
+        "startLine": 29,
+        "endLine": 60
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 29,
+          "endLine": 35,
+          "clause": "公共状态机就在 motor/common/utils/kv_migration.py 第 29 行",
+          "note": "函数声明 def run_directed_drain()",
+          "startSec": 825.018,
+          "endSec": 833.639
+        },
+        {
+          "atRatio": 0.34,
+          "startLine": 40,
+          "endLine": 48,
+          "clause": "第 40 行先发车拿单号，第 46 行起每 0.2 秒轮询一次进度",
+          "note": "submit 拿单号 → 0.2s 轮询 query",
+          "startSec": 833.639,
+          "endSec": 843.968
+        },
+        {
+          "atRatio": 0.745,
+          "startLine": 56,
+          "endLine": 59,
+          "clause": "轮询途中万一偶发一次网络抖动报错，它会记下来继续等",
+          "note": "吞掉偶发查询异常继续守预算",
+          "startSec": 843.968,
+          "endSec": 850.47
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "guard"
+          ],
+          "visitedNodes": [
+            "pain",
+            "s1",
+            "s2"
+          ],
+          "activeEdges": [
+            "e4"
+          ],
+          "clause": "每 0.2 秒轮询一次进度，直到拿到明确终态才返回",
+          "caption": "公共状态机：提交 → 0.2s 轮询 → 抗偶发网络抖动",
+          "startSec": 825.018,
+          "endSec": 850.47
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 4,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-40",
+      "mode": "code",
+      "diagramId": "overview",
+      "chapter": "第 11 章 · kv_migration.py（公共状态机）",
+      "chapterFile": "motor/common/utils/kv_migration.py",
+      "funcTitle": "11.1 def run_directed_drain()",
+      "calledFrom": "被路线一(migration.py L205)与路线二(L113)共用",
+      "stepTitle": "11.1.2 超时后开后台守护线程异步取消，不拖累退出",
+      "section": "11. kv_migration.py · 异步超时取消",
+      "label": "11.1.2 超时开守护线程异步取消，零阻塞退出",
+      "subtitle": "如果三十秒预算彻底用光还没搬完，看最后第 62 行：它起一个后台守护线程去发取消指令，自己立刻抛出超时结束。这样整个三十秒全部留给搬家，连发取消请求的那一秒都不会额外拖慢容器下班。到这里，路线一主动缩容就彻底闭环了。",
+      "spoken": "如果三十秒预算彻底用光还没搬完，看最后第六十二行，它起一个后台守护线程去发取消指令，自己立刻抛出超时结束。这样整个三十秒全部留给搬家，连发取消请求的那一秒都不会额外拖慢容器下班。到这里，路线一主动缩容就彻底闭环了。",
+      "startSec": 850.92,
+      "endSec": 872.495,
+      "anchor": {
+        "path": "motor/common/utils/kv_migration.py",
+        "side": "RIGHT",
+        "startLine": 60,
+        "endLine": 63
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 61,
+          "endLine": 63,
+          "clause": "它起一个后台守护线程去发取消指令，自己立刻抛出超时结束",
+          "note": "daemon 线程异步 cancel，绝不拖延关机",
+          "startSec": 850.97,
+          "endSec": 872.495
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "guard"
+          ],
+          "visitedNodes": [
+            "pain",
+            "s1",
+            "s2"
+          ],
+          "activeEdges": [
+            "e4"
+          ],
+          "clause": "到这里，路线一主动缩容就彻底闭环了",
+          "caption": "路线一全链路闭环！接下来进入路线二突发故障",
+          "startSec": 850.97,
+          "endSec": 872.495
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 4,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-41",
+      "mode": "code",
+      "diagramId": "stage3_fault",
+      "chapter": "第 12 章 · 路线二：突发故障抢救",
+      "chapterFile": "motor/controller/fault_tolerance/strategy/reconfiguration.py",
+      "funcTitle": "12.1 reconfiguration.py 挂钩子",
+      "calledFrom": "机器突发故障触发重配置恢复时",
+      "stepTitle": "12.1.1 停掉故障实例前挂上「先抢救 + 再停机」两道钩子",
+      "section": "12. reconfiguration.py · 路线二入口",
+      "label": "12.1.1 故障恢复前挂两道钩子",
+      "subtitle": "最后来看路线二，右边切到故障抢救动画。如果一台实例突然出故障，容器根本来不及跑前面的 prestop.py。看故障重配置策略文件第 49 到 60 行：只要故障迁移开关打开，它在调用停机恢复函数时，提前塞进去两道钩子——第 58 行 before_stop 先并发抢救缓存，第 59 行 stop_member 再安全停掉老节点。",
+      "spoken": "最后来看路线二，右边切到故障抢救动画。如果一台实例突然出故障，容器根本来不及跑前面的下班流程。看故障重配置策略文件第四十九到六十行，只要故障迁移开关打开，它在调用停机恢复函数时，提前塞进去两道钩子，第五十八行先并发抢救缓存，第五十九行再安全停掉老节点。",
+      "startSec": 873.095,
+      "endSec": 899.977,
+      "anchor": {
+        "path": "motor/controller/fault_tolerance/strategy/reconfiguration.py",
+        "side": "RIGHT",
+        "startLine": 47,
+        "endLine": 62
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 49,
+          "endLine": 53,
+          "clause": "只要故障迁移开关打开",
+          "note": "检查双开关并导入抢救/停机钩子",
+          "startSec": 873.145,
+          "endSec": 888.149
+        },
+        {
+          "atRatio": 0.56,
+          "startLine": 55,
+          "endLine": 58,
+          "clause": "第 58 行 before_stop 先并发抢救缓存",
+          "note": "钩子 1：before_stop=evacuate_instance",
+          "startSec": 888.149,
+          "endSec": 894.601
+        },
+        {
+          "atRatio": 0.8,
+          "startLine": 59,
+          "endLine": 60,
+          "clause": "第 59 行 stop_member 再安全停掉老节点",
+          "note": "钩子 2：stop_member=stop_original_member",
+          "startSec": 894.601,
+          "endSec": 899.977
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
           "activeNodes": [
             "evac"
           ],
           "visitedNodes": [],
           "activeEdges": [],
-          "clause": "会用线程池把所有源节点并发拉起撤离，到点立刻放行不拖慢恢复",
-          "caption": "阶段 3 入口：多卡并行抢救，严守总超时预算",
-          "startSec": 199.505,
-          "endSec": 215.226
+          "clause": "第 58 行 before_stop 先并发抢救缓存，第 59 行 stop_member 再安全停掉老节点",
+          "caption": "路线二入口：向恢复流程注入「先抢救 + 再安全停机」钩子",
+          "startSec": 873.145,
+          "endSec": 899.977
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 3,
-      "stepIdx": 1,
+      "stepIdx": 0,
       "nodeId": null
     },
     {
-      "id": "cue-17",
+      "id": "cue-42",
       "mode": "code",
       "diagramId": "stage3_fault",
-      "section": "阶段 3 · 提交前二次复核",
-      "label": "钻进撤离 · evacuate_provider 二次复核目标",
-      "subtitle": "看内部调用的 evacuate_provider：发车前还会回调 recheck_targets 再确认一遍，万一刚挑好的目标这几秒也挂了，立刻踢掉不往死机器发数据。",
-      "spoken": "看内部调用的 evacuate provider。发车之前还会回调 recheck targets 再确认一遍，万一刚挑好的目标这几秒也挂了，立刻踢掉，绝不往死机器里发数据。",
-      "startSec": 215.876,
-      "endSec": 229.261,
+      "chapter": "第 12 章 · 路线二：突发故障抢救",
+      "chapterFile": "motor/controller/core/recovery_service.py",
+      "funcTitle": "12.2 terminate_instance_for_recovery()",
+      "calledFrom": "由 reconfiguration.py L55 调用",
+      "stepTitle": "12.2.1 抢救钩子包在 try/except 里，失败绝不阻断恢复",
+      "section": "12. recovery_service.py · 钩子执行",
+      "label": "12.2.1 隔离实例 → 容错跑抢救 → 逐个停老节点",
+      "subtitle": "顺着第 55 行点进恢复服务 recovery_service.py，看这两道钩子是怎么被执行的。第 59 行先把故障实例踢出调度，第 67 行调用抢救缓存钩子——注意外面包了一层 try/except，就算搬家出异常也只打日志，绝不卡死正常的故障恢复！抢救完第 73 行再逐个调用安全停机钩子。",
+      "spoken": "顺着第五十五行点进恢复服务文件，看这两道钩子是怎么被执行的。第五十九行先把故障实例踢出调度，第六十七行调用抢救缓存钩子，注意外面包了一层异常捕获，就算搬家出异常也只打日志，绝不卡死正常的故障恢复。抢救完第七十三行再逐个调用安全停机钩子。",
+      "startSec": 900.427,
+      "endSec": 924.561,
       "anchor": {
-        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "path": "motor/controller/core/recovery_service.py",
         "side": "RIGHT",
-        "startLine": 81,
-        "endLine": 115,
-        "symbol": "evacuate_provider"
+        "startLine": 38,
+        "endLine": 74
       },
       "pointers": [
         {
-          "atRatio": 0.004,
-          "startLine": 81,
-          "endLine": 81,
-          "clause": "看内部调用的 evacuate_provider",
-          "note": "函数声明 def evacuate_provider()",
-          "startSec": 215.926,
-          "endSec": 220.427
+          "atRatio": 0.002,
+          "startLine": 38,
+          "endLine": 44,
+          "clause": "点进恢复服务 recovery_service.py",
+          "note": "函数声明 def terminate_instance_for_recovery()",
+          "startSec": 900.477,
+          "endSec": 908.633
         },
         {
           "atRatio": 0.34,
-          "startLine": 102,
-          "endLine": 105,
-          "clause": "发车前还会回调 recheck_targets 再确认一遍，万一刚挑好的目标这几秒也挂了，立刻踢掉",
-          "note": "提交前再过滤一遍仍健康的目标",
-          "startSec": 220.427,
-          "endSec": 227.548
+          "startLine": 65,
+          "endLine": 69,
+          "clause": "第 67 行调用抢救缓存钩子——注意外面包了一层 try/except",
+          "note": "before_stop 包在 try/except 中，失败不阻断恢复",
+          "startSec": 908.633,
+          "endSec": 918.286
         },
         {
-          "atRatio": 0.872,
-          "startLine": 113,
-          "endLine": 115,
-          "clause": "不往死机器发数据",
-          "note": "run_directed_drain 严守 deadline",
-          "startSec": 227.548,
-          "endSec": 229.261
+          "atRatio": 0.74,
+          "startLine": 70,
+          "endLine": 74,
+          "clause": "第 73 行再逐个调用安全停机钩子",
+          "note": "for 循环逐个调用 stop_member 停机",
+          "startSec": 918.286,
+          "endSec": 924.561
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.002,
+          "activeNodes": [
+            "evac"
+          ],
+          "visitedNodes": [],
+          "activeEdges": [
+            "f1"
+          ],
+          "clause": "就算搬家出异常也只打日志，绝不卡死正常的故障恢复",
+          "caption": "最高原则：缓存抢救失败只记日志，绝不阻塞故障恢复",
+          "startSec": 900.477,
+          "endSec": 924.561
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 3,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-43",
+      "mode": "code",
+      "diagramId": "stage3_fault",
+      "chapter": "第 12 章 · 路线二：突发故障抢救",
+      "chapterFile": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "funcTitle": "12.3 def evacuate_instance()",
+      "calledFrom": "由 recovery_service.py L67 before_stop 调用",
+      "stepTitle": "12.3.1 线程池并发抢救所有节点 + 共享限时放行",
+      "section": "12. kv_migration_service.py · 并发抢救",
+      "label": "12.3.1 线程池并发拉起所有源节点，到点立刻放行",
+      "subtitle": "顺着第 67 行点进第一个钩子 evacuate_instance。因为整台故障实例里通常有很多节点，看第 203 行，它直接开线程池把所有节点并发拉起抢救；第 207 行所有线程共用一个总截止时间，到点立刻放行，绝不拖慢恢复。",
+      "spoken": "顺着第六十七行点进第一个钩子并发抢救函数。因为整台故障实例里通常有很多节点，看第二百零三行，它直接开线程池把所有节点并发拉起抢救。第二百零七行所有线程共用一个总截止时间，到点立刻放行，绝不拖慢恢复。",
+      "startSec": 925.011,
+      "endSec": 946.015,
+      "anchor": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "side": "RIGHT",
+        "startLine": 168,
+        "endLine": 214
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 168,
+          "endLine": 168,
+          "clause": "点进第一个钩子 evacuate_instance",
+          "note": "函数声明 def evacuate_instance()",
+          "startSec": 925.061,
+          "endSec": 933.413
+        },
+        {
+          "atRatio": 0.4,
+          "startLine": 203,
+          "endLine": 206,
+          "clause": "第 203 行，它直接开线程池把所有节点并发拉起抢救",
+          "note": "ThreadPoolExecutor 多节点并发撤离",
+          "startSec": 933.413,
+          "endSec": 940.134
+        },
+        {
+          "atRatio": 0.72,
+          "startLine": 207,
+          "endLine": 213,
+          "clause": "第 207 行所有线程共用一个总截止时间，到点立刻放行",
+          "note": "共享 deadline，超时不等待",
+          "startSec": 940.134,
+          "endSec": 946.015
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
+          "activeNodes": [
+            "evac"
+          ],
+          "visitedNodes": [],
+          "activeEdges": [
+            "f1"
+          ],
+          "clause": "把所有节点并发拉起抢救",
+          "caption": "多节点并发抢救，严守共享截止时间",
+          "startSec": 925.061,
+          "endSec": 946.015
+        }
+      ],
+      "tab": "outline",
+      "phaseIdx": 3,
+      "stepIdx": 0,
+      "nodeId": null
+    },
+    {
+      "id": "cue-44",
+      "mode": "code",
+      "diagramId": "stage3_fault",
+      "chapter": "第 12 章 · 路线二：突发故障抢救",
+      "chapterFile": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "funcTitle": "12.4 def evacuate_provider()",
+      "calledFrom": "由 evacuate_instance() 线程池 L205 并发调用",
+      "stepTitle": "12.4.1 发车前最后一眼复核目标还活着，防连环故障",
+      "section": "12. kv_migration_service.py · 二次复核",
+      "label": "12.4.1 回调 recheck_targets 踢掉刚挂掉的目标",
+      "subtitle": "线程池里每个节点跑的，就是上面第 81 行的 evacuate_provider。因为机房故障经常是连环的，第 103 行发车前还会回调 recheck_targets 再确认一遍：刚才挑好的目标机器这几秒有没有也挂掉？挂了立刻踢掉，然后第 113 行交给刚才讲过的公共状态机发车，绝不往死机器里白送数据。",
+      "spoken": "线程池里每个节点跑的，就是上面第八十一行的单节点抢救函数。因为机房故障经常是连环的，第一百零三行发车前还会回调再确认一遍，刚才挑好的目标机器这几秒有没有也挂掉。挂了立刻踢掉，然后第一百一十三行交给刚才讲过的公共状态机发车，绝不往死机器里白送数据。",
+      "startSec": 946.465,
+      "endSec": 971.557,
+      "anchor": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "side": "RIGHT",
+        "startLine": 81,
+        "endLine": 118
+      },
+      "pointers": [
+        {
+          "atRatio": 0.002,
+          "startLine": 81,
+          "endLine": 81,
+          "clause": "上面第 81 行的 evacuate_provider",
+          "note": "函数声明 def evacuate_provider()",
+          "startSec": 946.515,
+          "endSec": 955.498
+        },
+        {
+          "atRatio": 0.36,
+          "startLine": 102,
+          "endLine": 105,
+          "clause": "第 103 行发车前还会回调 recheck_targets 再确认一遍",
+          "note": "发车前最后一眼复核目标健康度",
+          "startSec": 955.498,
+          "endSec": 964.531
+        },
+        {
+          "atRatio": 0.72,
+          "startLine": 113,
+          "endLine": 115,
+          "clause": "第 113 行交给刚才讲过的公共状态机发车",
+          "note": "复用公共状态机 run_directed_drain()",
+          "startSec": 964.531,
+          "endSec": 971.557
+        }
+      ],
+      "diagramSteps": [
+        {
+          "atRatio": 0.002,
           "activeNodes": [
             "recheck"
           ],
@@ -1529,167 +3231,101 @@
             "evac"
           ],
           "activeEdges": [
-            "f1"
+            "f2"
           ],
           "clause": "发车前还会回调 recheck_targets 再确认一遍",
-          "caption": "步骤 2：发车前一刻二次复核，踢掉刚挂掉的目标",
-          "startSec": 215.926,
-          "endSec": 229.261
+          "caption": "防连环故障：提交前最后一眼复核，绝不往死机发数据",
+          "startSec": 946.515,
+          "endSec": 971.557
         }
       ],
-      "tab": "breakdown",
+      "tab": "outline",
       "phaseIdx": 3,
       "stepIdx": 1,
       "nodeId": null
     },
     {
-      "id": "cue-18",
+      "id": "cue-45",
       "mode": "code",
       "diagramId": "stage3_fault",
-      "section": "阶段 3 · 409 防误杀新容器",
-      "label": "钻进停机 · stop_original_member 409 防误杀",
-      "subtitle": "搬完准备停老节点时看 stop_original_member：带上旧身份头去停机，遇到 409 且响应头身份已变，说明新容器顶上来了，直接跳过绝不误杀。",
-      "spoken": "搬完准备停老节点时，看 stop original member。带上旧身份头去停机，遇到 409 而且响应头身份变了，说明新容器已经顶上来了，直接跳过绝不误杀。",
-      "startSec": 229.911,
-      "endSec": 243.619,
+      "chapter": "第 12 章 · 路线二：突发故障抢救",
+      "chapterFile": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "funcTitle": "12.5 def stop_original_member()",
+      "calledFrom": "由 recovery_service.py L73 stop_member 调用",
+      "stepTitle": "12.5.1 带老身份证停机，遇 409 验出新容器跳过防误杀",
+      "section": "12. kv_migration_service.py · 防误杀收官",
+      "label": "12.5.1 呼应第 4 章停机守卫：409 跳过防误杀新容器",
+      "subtitle": "最后一幕，缓存抢救完，轮到刚才第 73 行调用的第二个钩子：stop_original_member。第 127 行停机请求带上老容器的身份证，刚好打到第 4 章我们看过的停机门卫上。如果门卫返回 409，而且第 132 行从响应头里看到编号已经换成了新容器，第 137 行直接返回成功跳过停机，绝不误杀刚顶班的新同事。到这里，整份三千四百行池化缓存迁移 PR 就全部带读完啦！",
+      "spoken": "最后一幕，缓存抢救完，轮到刚才第七十三行调用的第二个钩子停机函数。第一百二十七行停机请求带上老容器的身份证，刚好打到第四章我们看过的停机门卫上。如果门卫返回 409，而且第一百三十二行从响应头里看到编号已经换成了新容器，第一百三十七行直接返回成功跳过停机，绝不误杀刚顶班的新同事。到这里，整份三千四百行池化缓存迁移改动就全部带读完啦。",
+      "startSec": 972.007,
+      "endSec": 1006.055,
       "anchor": {
         "path": "motor/controller/fault_tolerance/kv_migration_service.py",
         "side": "RIGHT",
         "startLine": 122,
-        "endLine": 140,
-        "symbol": "stop_original_member"
+        "endLine": 139
       },
       "pointers": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.001,
           "startLine": 122,
           "endLine": 122,
-          "clause": "搬完准备停老节点时看 stop_original_member",
+          "clause": "轮到刚才第 73 行调用的第二个钩子：stop_original_member",
           "note": "函数声明 def stop_original_member()",
-          "startSec": 229.961,
-          "endSec": 234.301
+          "startSec": 972.057,
+          "endSec": 981.54
         },
         {
-          "atRatio": 0.32,
+          "atRatio": 0.28,
           "startLine": 127,
           "endLine": 127,
-          "clause": "带上旧身份头去停机",
-          "note": "停机请求携带旧 source_uid",
-          "startSec": 234.301,
-          "endSec": 236.451
+          "clause": "第 127 行停机请求带上老容器的身份证",
+          "note": "携带旧 source_uid 打到第 4 章停机门卫",
+          "startSec": 981.54,
+          "endSec": 986.907
         },
         {
-          "atRatio": 0.477,
+          "atRatio": 0.438,
           "startLine": 131,
           "endLine": 133,
-          "clause": "遇到 409 且响应头身份已变，说明新容器顶上来了",
-          "note": "409 + X-Motor-Pod-UID 发现已换新 Pod",
-          "startSec": 236.451,
-          "endSec": 241.841
+          "clause": "如果门卫返回 409，而且第 132 行从响应头里看到编号已经换成了新容器",
+          "note": "409 + X-Motor-Pod-UID 发现已换新容器",
+          "startSec": 986.907,
+          "endSec": 998.564
         },
         {
-          "atRatio": 0.87,
+          "atRatio": 0.78,
           "startLine": 134,
           "endLine": 137,
-          "clause": "直接跳过绝不误杀",
-          "note": "return True 跳过停机",
-          "startSec": 241.841,
-          "endSec": 243.619
+          "clause": "第 137 行直接返回成功跳过停机，绝不误杀刚顶班的新同事",
+          "note": "return True 跳过停机，全篇完美收官",
+          "startSec": 998.564,
+          "endSec": 1006.055
         }
       ],
       "diagramSteps": [
         {
-          "atRatio": 0.004,
+          "atRatio": 0.001,
           "activeNodes": [
-            "stop409"
+            "stop409",
+            "final"
           ],
           "visitedNodes": [
             "evac",
             "recheck"
           ],
           "activeEdges": [
-            "f2"
-          ],
-          "clause": "遇到 409 且响应头身份已变，说明新容器顶上来了，直接跳过绝不误杀",
-          "caption": "步骤 3：409 验出替补新 Pod，果断跳过绝不误杀",
-          "startSec": 229.961,
-          "endSec": 243.619
-        }
-      ],
-      "tab": "breakdown",
-      "phaseIdx": 3,
-      "stepIdx": 2,
-      "nodeId": null
-    },
-    {
-      "id": "cue-19",
-      "mode": "code",
-      "diagramId": "stage3_fault",
-      "section": "阶段 3 · 统一兜底收尾",
-      "label": "兜底收尾 · 拦截伪成功 & 超时取消",
-      "subtitle": "最后回到 migration.py 看兜底收尾：query_drain 哪怕看到底层报了完成，只要还有失败或跳过的残留块，就强制降级成失败，超时再由 cancel_drain 后台清理。",
-      "spoken": "最后回到 migration 点 py 看兜底收尾。query drain 哪怕看到底层报了完成，只要还有失败或者跳过的残留块，就强制降级成失败，超时再由 cancel drain 后台清理。",
-      "startSec": 244.319,
-      "endSec": 258.403,
-      "anchor": {
-        "path": "motor/node_manager/core/services/memcache/migration.py",
-        "side": "RIGHT",
-        "startLine": 302,
-        "endLine": 357,
-        "symbol": "query_drain"
-      },
-      "pointers": [
-        {
-          "atRatio": 0.004,
-          "startLine": 302,
-          "endLine": 302,
-          "clause": "query_drain 哪怕看到底层报了完成",
-          "note": "函数声明 def query_drain()",
-          "startSec": 244.369,
-          "endSec": 250.959
-        },
-        {
-          "atRatio": 0.471,
-          "startLine": 328,
-          "endLine": 335,
-          "clause": "只要还有失败或跳过的残留块，就强制降级成失败",
-          "note": "有残留块强制降级为 failed",
-          "startSec": 250.959,
-          "endSec": 255.949
-        },
-        {
-          "atRatio": 0.826,
-          "startLine": 340,
-          "endLine": 348,
-          "clause": "超时再由 cancel_drain 后台清理",
-          "note": "函数声明 def cancel_drain() 后台取消",
-          "startSec": 255.949,
-          "endSec": 258.403
-        }
-      ],
-      "diagramSteps": [
-        {
-          "atRatio": 0.004,
-          "activeNodes": [
-            "final"
-          ],
-          "visitedNodes": [
-            "evac",
-            "recheck",
-            "stop409"
-          ],
-          "activeEdges": [
             "f3"
           ],
-          "clause": "只要还有失败或跳过的残留块，就强制降级成失败，超时再由 cancel_drain 后台清理",
-          "caption": "全篇完结！哪一幕没听懂可按 E 键写疑问，复制 Prompt 给 AI 二轮精修",
-          "startSec": 244.369,
-          "endSec": 258.403
+          "clause": "直接返回成功跳过停机，绝不误杀刚顶班的新同事",
+          "caption": "全篇闭环：409 + 新 UID 跳过停机，整份 3400 行 PR 带读完成",
+          "startSec": 972.057,
+          "endSec": 1006.055
         }
       ],
-      "tab": "breakdown",
-      "phaseIdx": 4,
-      "stepIdx": 1,
+      "tab": "outline",
+      "phaseIdx": 3,
+      "stepIdx": 2,
       "nodeId": null
     }
   ],
