@@ -1,0 +1,28 @@
+{
+  "ok": true,
+  "repoKey": "mindie-motor",
+  "bundles": [
+    {
+      "id": "2026-11-27-pooled-kv-migration",
+      "repoKey": "mindie-motor",
+      "filename": "2026-11-27-pooled-kv-migration.json",
+      "relPath": "fixtures/mindie-motor/.pr-lens/changes/2026-11-27-pooled-kv-migration.json",
+      "title": "【feature】增加池化数据迁移特性（故障重配置 & K8s 主动缩容 KV 保留）",
+      "repo": "Ascend/MindIE-Motor",
+      "changeKind": "feature",
+      "prUrl": "https://gitcode.com/Ascend/MindIE-Motor/merge_requests/1622/diffs?pr_lens=open",
+      "commit": "c87ec487c987393d37de7524f81881515fdb9982",
+      "pr": "1622",
+      "totalFiles": 49,
+      "coreFiles": 12,
+      "hasWalkthrough": true,
+      "mtime": 1796302477
+    }
+  ],
+  "feedback": {
+    "nodes": {},
+    "files": {},
+    "review_status": {},
+    "questions": {}
+  }
+}

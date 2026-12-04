@@ -1,0 +1,3701 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ascend/MindIE-Motor !1622 · 【feature】增加池化数据迁移特性（故障重配置 & K8s 主动缩容 KV 保留） · PR-Lens 语音导读</title>
+  <style>
+    :root,
+    [data-studio-theme="github-dark"] {
+      --bg: #0d1117;
+      --panel: #161b22;
+      --panel-2: #1f242c;
+      --border: #30363d;
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --code-fg: #e6edf3;
+      --ln-fg: #6e7681;
+      --ln-border: #21262d;
+      --accent: #a78bfa;
+      --accent-soft: rgba(167, 139, 250, 0.16);
+      --pink: #f0abfc;
+      --violet: #c084fc;
+      --amber: #fbbf24;
+      --gold: #fde047;
+      --add-bg: rgba(46, 160, 67, 0.18);
+      --add-num-bg: rgba(63, 185, 80, 0.28);
+      --add-fg: #3fb950;
+      --del-bg: rgba(248, 81, 73, 0.18);
+      --del-num-bg: rgba(248, 81, 73, 0.28);
+      --del-fg: #f85149;
+      --hunk-bg: rgba(56, 139, 253, 0.12);
+      --hunk-fg: #8b949e;
+      --note-fg: #fde047;
+      --note-bg: rgba(253, 224, 71, 0.08);
+      --c-amber: #fbbf24;
+      --c-purple: #c084fc;
+      --c-blue: #fb923c;
+      --c-green: #fde047;
+      --c-rose: #f0abfc;
+      --c-teal: #f472b6;
+      --primary-fg: #0d1117;
+    }
+    [data-studio-theme="github-light"] {
+      --bg: #ffffff;
+      --panel: #f6f8fa;
+      --panel-2: #ffffff;
+      --border: #d0d7de;
+      --fg: #1f2328;
+      --muted: #59636e;
+      --code-fg: #1f2328;
+      --ln-fg: #6e7781;
+      --ln-border: #eaeef2;
+      --accent: #7c3aed;
+      --accent-soft: rgba(124, 58, 237, 0.10);
+      --pink: #c026d3;
+      --violet: #7c3aed;
+      --amber: #d97706;
+      --gold: #b45309;
+      --add-bg: #dafbe1;
+      --add-num-bg: #ccffd8;
+      --add-fg: #116329;
+      --del-bg: #ffebe9;
+      --del-num-bg: #ffd7d5;
+      --del-fg: #82071e;
+      --hunk-bg: #ddf4ff;
+      --hunk-fg: #57606a;
+      --note-fg: #b45309;
+      --note-bg: rgba(217, 119, 6, 0.08);
+      --c-amber: #d97706;
+      --c-purple: #7c3aed;
+      --c-blue: #ea580c;
+      --c-green: #ca8a04;
+      --c-rose: #c026d3;
+      --c-teal: #db2777;
+      --primary-fg: #ffffff;
+    }
+    [data-studio-theme="gitcode-dark"] {
+      --bg: #17171a;
+      --panel: #202024;
+      --panel-2: #2a2a30;
+      --border: #33333b;
+      --fg: #f2f3f5;
+      --muted: #a9aeb8;
+      --code-fg: #f2f3f5;
+      --ln-fg: #6b7785;
+      --ln-border: #26262c;
+      --accent: #ff8c37;
+      --accent-soft: rgba(255, 140, 55, 0.16);
+      --pink: #e879f9;
+      --violet: #a78bfa;
+      --amber: #fbbf24;
+      --gold: #fcd34d;
+      --add-bg: rgba(0, 180, 42, 0.16);
+      --add-num-bg: rgba(0, 180, 42, 0.28);
+      --add-fg: #23c343;
+      --del-bg: rgba(245, 63, 63, 0.18);
+      --del-num-bg: rgba(245, 63, 63, 0.28);
+      --del-fg: #f76560;
+      --hunk-bg: #232329;
+      --hunk-fg: #86909c;
+      --note-fg: #fde047;
+      --note-bg: rgba(253, 224, 71, 0.08);
+      --c-amber: #fbbf24;
+      --c-purple: #a78bfa;
+      --c-blue: #fb923c;
+      --c-green: #facc15;
+      --c-rose: #e879f9;
+      --c-teal: #f472b6;
+      --primary-fg: #111111;
+    }
+    [data-studio-theme="gitcode-light"] {
+      --bg: #ffffff;
+      --panel: #f7f8fa;
+      --panel-2: #ffffff;
+      --border: #e5e6eb;
+      --fg: #1d2129;
+      --muted: #4e5969;
+      --code-fg: #1d2129;
+      --ln-fg: #86909c;
+      --ln-border: #f0f1f4;
+      --accent: #ff6a00;
+      --accent-soft: rgba(255, 106, 0, 0.10);
+      --pink: #c026d3;
+      --violet: #7c3aed;
+      --amber: #d97706;
+      --gold: #b45309;
+      --add-bg: #e8ffea;
+      --add-num-bg: #c9f7ce;
+      --add-fg: #009a29;
+      --del-bg: #ffece8;
+      --del-num-bg: #fdcdc5;
+      --del-fg: #cb2634;
+      --hunk-bg: #f2f3f5;
+      --hunk-fg: #4e5969;
+      --note-fg: #b45309;
+      --note-bg: rgba(234, 88, 12, 0.07);
+      --c-amber: #d97706;
+      --c-purple: #7c3aed;
+      --c-blue: #ea580c;
+      --c-green: #ca8a04;
+      --c-rose: #c026d3;
+      --c-teal: #db2777;
+      --primary-fg: #ffffff;
+    }
+    [data-studio-theme="gitee-light"] {
+      --bg: #ffffff;
+      --panel: #f8fafc;
+      --panel-2: #ffffff;
+      --border: #e2e8f0;
+      --fg: #1f2328;
+      --muted: #59636e;
+      --code-fg: #1f2328;
+      --ln-fg: #8c959f;
+      --ln-border: #eaeef2;
+      --accent: #c71d23;
+      --accent-soft: rgba(199, 29, 35, 0.10);
+      --pink: #c026d3;
+      --violet: #7c3aed;
+      --amber: #d97706;
+      --gold: #b45309;
+      --add-bg: #e6ffed;
+      --add-num-bg: #cdffd8;
+      --add-fg: #22863a;
+      --del-bg: #ffeef0;
+      --del-num-bg: #ffdce0;
+      --del-fg: #b31d28;
+      --hunk-bg: #f1f8ff;
+      --hunk-fg: #586069;
+      --note-fg: #b45309;
+      --note-bg: rgba(217, 119, 6, 0.08);
+      --c-amber: #d97706;
+      --c-purple: #7c3aed;
+      --c-blue: #ea580c;
+      --c-green: #ca8a04;
+      --c-rose: #c026d3;
+      --c-teal: #db2777;
+      --primary-fg: #ffffff;
+    }
+    [data-studio-theme="gitee-dark"] {
+      --bg: #12141a;
+      --panel: #1b1f27;
+      --panel-2: #232834;
+      --border: #303645;
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --code-fg: #e6edf3;
+      --ln-fg: #6e7681;
+      --ln-border: #242a36;
+      --accent: #fe7300;
+      --accent-soft: rgba(254, 115, 0, 0.16);
+      --pink: #f0abfc;
+      --violet: #c084fc;
+      --amber: #fbbf24;
+      --gold: #fde047;
+      --add-bg: rgba(46, 160, 67, 0.18);
+      --add-num-bg: rgba(63, 185, 80, 0.28);
+      --add-fg: #3fb950;
+      --del-bg: rgba(248, 81, 73, 0.18);
+      --del-num-bg: rgba(248, 81, 73, 0.28);
+      --del-fg: #f85149;
+      --hunk-bg: rgba(56, 139, 253, 0.12);
+      --hunk-fg: #8b949e;
+      --note-fg: #fde047;
+      --note-bg: rgba(253, 224, 71, 0.08);
+      --c-amber: #fbbf24;
+      --c-purple: #c084fc;
+      --c-blue: #fb923c;
+      --c-green: #fde047;
+      --c-rose: #f0abfc;
+      --c-teal: #f472b6;
+      --primary-fg: #111111;
+    }
+    * {
+      box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(169, 174, 184, 0.24) transparent;
+    }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: transparent; }
+    *::-webkit-scrollbar-thumb { background: rgba(169, 174, 184, 0.24); border-radius: 999px; }
+    *::-webkit-scrollbar-thumb:hover { background: rgba(169, 174, 184, 0.48); }
+    *::-webkit-scrollbar-corner { background: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; }
+    .badge {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    select, input[type="text"], input[type="number"], textarea {
+      background: var(--panel-2);
+      color: var(--fg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    textarea { width: 100%; resize: vertical; line-height: 1.5; }
+    button {
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--fg);
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      transition: opacity 0.12s, border-color 0.12s;
+    }
+    button:hover { opacity: 0.9; border-color: var(--accent); }
+    button.primary { background: var(--accent); color: var(--primary-fg, #111); border-color: var(--accent); }
+    button.amber { background: rgba(255, 191, 60, 0.15); color: var(--amber); border-color: rgba(255, 191, 60, 0.45); }
+    button.pink { background: rgba(255, 79, 163, 0.14); color: var(--pink); border-color: rgba(255, 79, 163, 0.45); }
+    button.active-tab { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 14px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .status-banner {
+      font-size: 11.5px;
+      color: var(--gold);
+      flex: 0 1 380px;
+      min-width: 0;
+      text-align: right;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+
+    /* Fluid Responsive 3-Pane IDE Layout: Desktop (3-pane) -> Half-Screen/Tablet (2-pane + drawer) -> Mobile (<860px 1-pane) */
+    html, body { max-width: 100vw; overflow-x: hidden; }
+    .tabs-bar > .row {
+      flex: 1 1 auto;
+      flex-wrap: nowrap;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs-bar > .row::-webkit-scrollbar { display: none; }
+    .tabs-bar .tab-btn { white-space: nowrap; flex-shrink: 0; }
+    .tabs-bar .hint { white-space: nowrap; flex-shrink: 0; }
+    @media (max-width: 1680px) {
+      .tabs-bar .hint { display: none; }
+    }
+    .mobile-pane-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .mobile-pane-bar .mp-btn {
+      flex: 1;
+      text-align: center;
+      padding: 6px 8px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: clamp(210px, 17vw, 256px) minmax(360px, 1fr) clamp(350px, 31vw, 456px);
+      overflow: hidden;
+      position: relative;
+    }
+    .pane {
+      min-height: 0;
+      min-width: 0;
+      overflow-y: auto;
+      padding: 10px;
+    }
+    .left-pane {
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+    }
+    .left-files-panel {
+      flex-shrink: 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel-2);
+      display: flex;
+      flex-direction: column;
+    }
+    .left-files-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--fg);
+      cursor: pointer;
+      user-select: none;
+      border-bottom: 1px solid var(--border);
+    }
+    .left-files-head:hover { background: var(--accent-soft); }
+    .left-files-panel.collapsed .left-files-head { border-bottom: none; }
+    .left-files-panel.collapsed .left-files-list { display: none; }
+    .lf-toggle { color: var(--muted); font-size: 11px; }
+    .left-files-list {
+      max-height: 224px;
+      overflow-y: auto;
+      padding: 5px 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .lf-item {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .lf-item:hover {
+      background: var(--panel);
+      border-color: var(--border);
+    }
+    .lf-item.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: inset 3px 0 0 #ef4444;
+    }
+    .lf-row1 {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .lf-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: var(--border);
+    }
+    .lf-item.active .lf-dot {
+      background: radial-gradient(circle at 35% 35%, #ff9999, #ef4444 65%, #b91c1c);
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.22);
+    }
+    .lf-name {
+      flex: 1;
+      min-width: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--fg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .lf-item.active .lf-name { color: var(--fg); font-weight: 700; }
+    .lf-now {
+      display: none;
+      font-size: 9.5px;
+      font-weight: 700;
+      color: #ef4444;
+      background: rgba(239, 68, 68, 0.12);
+      border-radius: 999px;
+      padding: 0 5px;
+      flex-shrink: 0;
+    }
+    .lf-item.active .lf-now { display: inline-block; }
+    .lf-stats {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      flex-shrink: 0;
+      display: inline-flex;
+      gap: 3px;
+    }
+    .lf-add { color: var(--add-fg); }
+    .lf-del { color: var(--del-fg); }
+    .lf-dir {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 9.5px;
+      color: var(--muted);
+      padding-left: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .left-nav-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px;
+    }
+    .diff-pane {
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+      padding: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .right-stage-wrap {
+      position: relative;
+      min-height: 0;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--panel);
+    }
+    .right-pane {
+      flex: 1;
+      min-height: 0;
+      background: var(--panel);
+      padding: 12px 14px 40px;
+    }
+    @media (max-width: 1199px) and (min-width: 860px) {
+      .status-banner { display: none; }
+      .diff-topbar { flex-wrap: wrap; }
+      .mobile-pane-bar { display: flex; }
+      .mobile-pane-bar .mp-only-mobile { display: none; }
+      main {
+        grid-template-columns: minmax(0, 1.12fr) minmax(300px, 0.88fr);
+      }
+      .left-pane {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 270px;
+        z-index: 30;
+        box-shadow: 8px 0 28px rgba(0, 0, 0, 0.28);
+        transform: translateX(-105%);
+        transition: transform 0.22s ease;
+      }
+      body.drawer-left-open .left-pane { transform: translateX(0); }
+    }
+    @media (max-width: 859px) {
+      header { padding: 7px 10px; gap: 5px; }
+      #studioVersionBadge { display: none; }
+      .brand { width: 100%; gap: 5px; flex-wrap: wrap; }
+      .brand > span:first-child { font-size: 13px; white-space: nowrap; }
+      .brand > select { max-width: 100% !important; flex: 1 1 44%; min-width: 0; font-size: 11px; padding: 3px 6px; }
+      #themeSelect { flex: 0 0 auto !important; min-width: 96px; }
+      #showcaseTitleBadge { display: none !important; }
+      #gitcodePrLink { font-size: 11px !important; padding: 3px 9px !important; }
+      .toolbar { width: 100%; justify-content: flex-start; gap: 4px; }
+      .toolbar > select { max-width: 100% !important; flex: 1 1 140px; min-width: 0; font-size: 11px; padding: 3px 6px; }
+      .toolbar > button { padding: 4px 7px; font-size: 11px; }
+      .tabs-bar { padding: 5px 8px; }
+      .tabs-bar .hint, .status-banner { display: none; }
+      .mobile-pane-bar { display: flex; }
+      .mobile-pane-bar .mp-only-tablet { display: none; }
+      main { grid-template-columns: 1fr; }
+      .left-pane, .diff-pane, .right-stage-wrap { display: none; border-right: none; }
+      body[data-mobile-pane="left"] .left-pane { display: flex; }
+      body[data-mobile-pane="diff"] .diff-pane { display: flex; }
+      body[data-mobile-pane="right"] .right-stage-wrap { display: flex; }
+      .diff-topbar { flex-wrap: wrap; padding: 5px 8px; gap: 5px; }
+      #diffRangeBadge { display: none; }
+      .wt-bar { padding: 7px 9px; gap: 5px; }
+      .wt-fn-pill { max-width: 100%; font-size: 10.5px; }
+      .wt-subtitle-text { font-size: 12.5px; }
+      .wt-diag-svg-box { padding: 6px; min-height: 0; }
+    }
+
+    .diff-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .diff-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    table.diff-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    table.diff-tbl td {
+      padding: 0 8px;
+      vertical-align: top;
+      border: none;
+    }
+    td.ln {
+      width: 48px;
+      text-align: right;
+      color: var(--ln-fg);
+      user-select: none;
+      border-right: 1px solid var(--ln-border);
+      cursor: pointer;
+    }
+    td.ln:hover { color: var(--gold); background: rgba(255, 216, 77, 0.14); }
+    td.code {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      color: var(--code-fg);
+    }
+    /* Authentic GitHub / GitCode / Gitee red deletion & green addition in BOTH unified (tr) and split (td) modes! */
+    tr.t-add, td.t-add { background: var(--add-bg); }
+    tr.t-add td.ln, td.ln.t-add { background: var(--add-num-bg); color: var(--add-fg); }
+    tr.t-del, td.t-del { background: var(--del-bg); }
+    tr.t-del td.ln, td.ln.t-del { background: var(--del-num-bg); color: var(--del-fg); }
+    tr.t-hunk { background: var(--hunk-bg); color: var(--hunk-fg); }
+    tr.t-hunk td { padding: 3px 8px; font-weight: 600; }
+
+    /* Closed 4-sided semantic frame boxes (identical line range in Single & Split, preserving red/green diff tint!) */
+    tr[data-pl-frame] { --pl-frame: var(--c-amber); }
+    tr[data-pl-frame="amber"] { --pl-frame: var(--c-amber); }
+    tr[data-pl-frame="purple"] { --pl-frame: var(--c-purple); }
+    tr[data-pl-frame="blue"] { --pl-frame: var(--c-blue); }
+    tr[data-pl-frame="green"] { --pl-frame: var(--c-green); }
+    tr[data-pl-frame="rose"] { --pl-frame: var(--c-rose); }
+    tr[data-pl-frame="teal"] { --pl-frame: var(--c-teal); }
+
+    /* Unified (单栏) frame box */
+    tr[data-pl-frame]:not([data-pl-split="true"]) > td:first-child {
+      box-shadow: inset 6px 0 0 var(--pl-frame) !important;
+    }
+    tr[data-pl-frame]:not([data-pl-split="true"]) > td:last-child {
+      box-shadow: inset -4px 0 0 var(--pl-frame) !important;
+    }
+    tr[data-pl-frame]:not([data-pl-split="true"])[data-pl-block-start="true"] > td {
+      border-top: 3px solid var(--pl-frame) !important;
+    }
+    tr[data-pl-frame]:not([data-pl-split="true"])[data-pl-block-end="true"] > td {
+      border-bottom: 3px solid var(--pl-frame) !important;
+    }
+    tr[data-pl-lit="true"][data-pl-frame]:not([data-pl-split="true"]) > td:first-child {
+      box-shadow: inset 8px 0 0 var(--pl-frame) !important;
+    }
+    tr[data-pl-lit="true"][data-pl-frame]:not([data-pl-split="true"]) > td:last-child {
+      box-shadow: inset -5px 0 0 var(--pl-frame) !important;
+    }
+    tr[data-pl-lit="true"][data-pl-frame]:not([data-pl-split="true"])[data-pl-block-start="true"] > td {
+      border-top: 4px solid var(--pl-frame) !important;
+    }
+    tr[data-pl-lit="true"][data-pl-frame]:not([data-pl-split="true"])[data-pl-block-end="true"] > td {
+      border-bottom: 4px solid var(--pl-frame) !important;
+    }
+
+    /* Split (左右分栏) frame box — strictly wraps ONLY the RIGHT (新增) columns (td 3 & 4), NEVER left deleted side! */
+    tr[data-pl-frame][data-pl-split="true"] > td:nth-child(3) {
+      box-shadow: inset 6px 0 0 var(--pl-frame) !important;
+    }
+    tr[data-pl-frame][data-pl-split="true"] > td:nth-child(4) {
+      box-shadow: inset -4px 0 0 var(--pl-frame) !important;
+    }
+    tr[data-pl-frame][data-pl-split="true"][data-pl-block-start="true"] > td:nth-child(3),
+    tr[data-pl-frame][data-pl-split="true"][data-pl-block-start="true"] > td:nth-child(4) {
+      border-top: 3px solid var(--pl-frame) !important;
+    }
+    tr[data-pl-frame][data-pl-split="true"][data-pl-block-end="true"] > td:nth-child(3),
+    tr[data-pl-frame][data-pl-split="true"][data-pl-block-end="true"] > td:nth-child(4) {
+      border-bottom: 3px solid var(--pl-frame) !important;
+    }
+    tr[data-pl-lit="true"][data-pl-frame][data-pl-split="true"] > td:nth-child(3) {
+      box-shadow: inset 8px 0 0 var(--pl-frame) !important;
+    }
+    tr[data-pl-lit="true"][data-pl-frame][data-pl-split="true"] > td:nth-child(4) {
+      box-shadow: inset -5px 0 0 var(--pl-frame) !important;
+    }
+    tr[data-pl-lit="true"][data-pl-frame][data-pl-split="true"][data-pl-block-start="true"] > td:nth-child(3),
+    tr[data-pl-lit="true"][data-pl-frame][data-pl-split="true"][data-pl-block-start="true"] > td:nth-child(4) {
+      border-top: 4px solid var(--pl-frame) !important;
+    }
+    tr[data-pl-lit="true"][data-pl-frame][data-pl-split="true"][data-pl-block-end="true"] > td:nth-child(3),
+    tr[data-pl-lit="true"][data-pl-frame][data-pl-split="true"][data-pl-block-end="true"] > td:nth-child(4) {
+      border-bottom: 4px solid var(--pl-frame) !important;
+    }
+
+    tr.block-header-row { --pl-hdr: var(--c-amber); }
+    tr.block-header-row[data-pl-hdr-color="purple"] { --pl-hdr: var(--c-purple); }
+    tr.block-header-row[data-pl-hdr-color="blue"] { --pl-hdr: var(--c-blue); }
+    tr.block-header-row[data-pl-hdr-color="green"] { --pl-hdr: var(--c-green); }
+    tr.block-header-row[data-pl-hdr-color="rose"] { --pl-hdr: var(--c-rose); }
+    tr.block-header-row[data-pl-hdr-color="teal"] { --pl-hdr: var(--c-teal); }
+    tr.block-header-row td {
+      background: transparent;
+      color: var(--pl-hdr, var(--amber));
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px 2px 10px;
+    }
+    tr.block-header-row td.split-spacer { padding: 0; }
+    tr.note-inline-row td {
+      background: var(--note-bg);
+      color: var(--note-fg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 12px 4px 104px;
+      border-top: 1px dashed rgba(217, 119, 6, 0.35);
+      border-bottom: 1px dashed rgba(217, 119, 6, 0.35);
+    }
+
+    .node-item {
+      padding: 7px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      margin-bottom: 5px;
+      cursor: pointer;
+      background: var(--panel-2);
+    }
+    .node-item:hover { border-color: var(--accent); }
+    .node-item.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .node-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .node-title { font-size: 12px; font-weight: 600; line-height: 1.35; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 11px 12px;
+      margin-bottom: 11px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 12.5px; color: var(--gold); }
+    .field { margin-bottom: 8px; }
+    .field label { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 3px; }
+    textarea {
+      width: 100%;
+      min-height: 44px;
+      resize: none;
+      overflow-y: hidden;
+      line-height: 1.5;
+      box-sizing: border-box;
+    }
+    td.split-sep { border-left: 1px solid var(--border); }
+    tr.note-inline-row td.split-spacer { background: transparent; border: none; padding: 0; }
+    tr.note-inline-row td.split-right-note {
+      background: var(--note-bg);
+      border-left: 3px solid var(--accent);
+      color: var(--note-fg);
+      font-weight: 600;
+      padding: 3px 10px;
+      white-space: pre-wrap;
+    }
+    .sub-row { display: grid; grid-template-columns: 62px 1fr auto; gap: 5px; align-items: center; margin-bottom: 5px; }
+    .call-row { display: grid; grid-template-columns: 105px 1fr 110px 54px auto; gap: 4px; align-items: center; margin-bottom: 5px; }
+    .tag-chip {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .tag-chip.on { border-color: var(--pink); color: var(--pink); background: rgba(255, 79, 163, 0.14); }
+    .pill-core { background: rgba(255, 140, 55, 0.2); color: var(--accent); border: 1px solid rgba(255, 140, 55, 0.5); }
+    .pill-noncore { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+    .hint { font-size: 11px; color: var(--muted); }
+    .kbd { font-size: 10px; font-family: ui-monospace, Menlo, monospace; padding: 1px 4px; border-radius: 4px; border: 1px solid var(--border); background: var(--panel-2); color: var(--fg); }
+
+    /* Synced Audio Walkthrough + Subtitles Bar (Demo) */
+    button.wt-play-trigger {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #ffffff;
+      border-color: #059669;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(16, 185, 129, 0.25);
+    }
+    button.wt-play-trigger.playing {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      border-color: #d97706;
+    }
+    .wt-bar {
+      flex-shrink: 0;
+      border-top: 2px solid var(--accent);
+      background: var(--panel);
+      padding: 10px 14px 12px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.14);
+    }
+    .wt-bar.open { display: flex; }
+    .wt-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .wt-fn-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      font-weight: 600;
+      max-width: 360px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .wt-subtitle-box {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid #10b981;
+      border-radius: 7px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-height: 40px;
+    }
+    .wt-sec-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #10b981;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .wt-subtitle-text {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--fg);
+      font-weight: 500;
+    }
+    .wt-timeline-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .wt-segments {
+      flex: 1;
+      display: flex;
+      gap: 3px;
+      height: 10px;
+      align-items: center;
+      cursor: pointer;
+    }
+    .wt-seg {
+      height: 7px;
+      border-radius: 4px;
+      background: var(--border);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.12s ease, height 0.12s ease;
+    }
+    .wt-seg:hover { height: 10px; }
+    .wt-seg.done { background: #10b981; }
+    .wt-seg.active {
+      height: 10px;
+      background: rgba(16, 185, 129, 0.28);
+      outline: 1px solid #10b981;
+    }
+    .wt-seg-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      background: #10b981;
+      width: 0%;
+    }
+    .wt-time {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 82px;
+      text-align: right;
+    }
+
+    /* Real Physical Red Laser Pointer Dot (ZERO dimming of any other code!) */
+    .diff-scroll { position: relative; }
+    @keyframes wtRedDotPulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.75); opacity: 0.15; }
+    }
+    .wt-red-dot {
+      position: absolute;
+      z-index: 25;
+      pointer-events: none;
+      width: 14px;
+      height: 14px;
+      margin-left: -7px;
+      margin-top: -7px;
+      opacity: 0;
+      transition: top 0.30s cubic-bezier(0.22, 1, 0.36, 1), left 0.25s ease, opacity 0.18s ease;
+    }
+    .wt-red-dot.visible { opacity: 1; }
+    .wt-red-dot-ring {
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      background: rgba(239, 68, 68, 0.42);
+      animation: wtRedDotPulse 1.25s ease-out infinite;
+    }
+    .wt-red-dot-core {
+      position: absolute;
+      inset: 1px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 38%, #ffffff 0%, #ff4d4f 45%, #dc2626 85%);
+      box-shadow: 0 0 8px 2px rgba(239, 68, 68, 0.92), 0 0 18px 5px rgba(239, 68, 68, 0.45);
+    }
+    /* Subtle clean whisper accent on ONLY the 1-4 pointed lines (zero dimming of surrounding code!) */
+    tr[data-wt-laser="true"]:not([data-pl-split="true"]) > td {
+      background: rgba(239, 68, 68, 0.08) !important;
+    }
+    tr[data-wt-laser="true"]:not([data-pl-split="true"]) > td.ln:nth-child(2) {
+      color: #ef4444 !important;
+      font-weight: 800 !important;
+    }
+    tr[data-wt-laser="true"]:not([data-pl-split="true"]) > td:first-child {
+      box-shadow: inset 3px 0 0 #ef4444 !important;
+    }
+    tr[data-wt-laser="true"][data-pl-split="true"] > td:nth-child(3) {
+      color: #ef4444 !important;
+      font-weight: 800 !important;
+      box-shadow: inset 3px 0 0 #ef4444 !important;
+    }
+    tr[data-wt-laser="true"][data-pl-split="true"] > td:nth-child(4) {
+      background: rgba(239, 68, 68, 0.08) !important;
+    }
+    mark.wt-sub-laser {
+      background: rgba(239, 68, 68, 0.16);
+      color: #dc2626;
+      border-bottom: 2px solid #ef4444;
+      border-radius: 3px;
+      padding: 0 3px;
+      font-weight: 700;
+    }
+    [data-studio-theme$="-dark"] mark.wt-sub-laser {
+      background: rgba(251, 191, 36, 0.24);
+      color: #fde047;
+      border-bottom-color: #f59e0b;
+    }
+
+    /* Animated SVG Architecture Flowchart Overlay + Interactive Step-Pause CTA */
+    .diff-stage-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .wt-diagram-stage {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 18px 12px;
+      gap: 10px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.28s ease, transform 0.28s ease;
+      overflow-y: auto;
+    }
+    .wt-diagram-stage.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+    .wt-diag-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wt-diag-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--fg);
+      margin: 0;
+    }
+    .wt-diag-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .wt-diag-svg-box {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+    .wt-diag-svg-box svg {
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 100%;
+      display: block;
+    }
+    @keyframes wtEdgeFlow {
+      from { stroke-dashoffset: 28; }
+      to { stroke-dashoffset: 0; }
+    }
+    @keyframes wtNodePulse {
+      0%, 100% { stroke-opacity: 0.95; filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.45)); }
+      50% { stroke-opacity: 0.55; filter: drop-shadow(0 0 16px rgba(245, 158, 11, 0.72)); }
+    }
+    .wt-diag-node {
+      cursor: pointer;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    .wt-diag-node.state-dim { opacity: 0.26; }
+    .wt-diag-node.state-dim:hover { opacity: 0.72; }
+    .wt-diag-node.state-visited { opacity: 0.80; }
+    .wt-diag-node.state-visited:hover { opacity: 1; }
+    .wt-diag-node.state-active { opacity: 1; }
+    .wt-diag-node.state-active .wt-node-card {
+      stroke-width: 3;
+      animation: wtNodePulse 1.8s ease-in-out infinite;
+    }
+    .wt-diag-edge {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 2;
+      transition: stroke 0.3s ease, opacity 0.3s ease;
+      opacity: 0.32;
+    }
+    .wt-diag-edge.active {
+      stroke: #f59e0b;
+      stroke-width: 3;
+      stroke-dasharray: 8 6;
+      opacity: 1;
+      animation: wtEdgeFlow 0.85s linear infinite;
+    }
+    .wt-diag-edge-label {
+      font-size: 10.5px;
+      fill: var(--muted);
+      font-weight: 600;
+      text-anchor: middle;
+      opacity: 0.55;
+    }
+    .wt-diag-edge-label.active {
+      fill: #f59e0b;
+      opacity: 1;
+      font-weight: 700;
+    }
+    .wt-diag-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--fg);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    @keyframes wtNextCtaPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.58); }
+      50% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+    }
+    button.wt-next-cta {
+      display: none;
+      background: linear-gradient(135deg, #ef4444, #f59e0b);
+      color: #ffffff;
+      border-color: #dc2626;
+      font-weight: 800;
+      padding: 4px 12px;
+      animation: wtNextCtaPulse 1.5s ease-in-out infinite;
+    }
+    .wt-diag-level-tabs {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .wt-lvl-chip {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .wt-lvl-chip.on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .wt-return-anim-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      font-size: 11.5px;
+    }
+    button.wt-next-cta.show { display: inline-flex; align-items: center; gap: 5px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>PR-Lens Review Studio</span>
+      <span class="badge" id="studioVersionBadge">v0.15.0 · 多仓审校工作台</span>
+      <select id="repoSelect" style="max-width:260px;font-weight:600;" title="切换仓库（严格一仓一树，互不串库）"></select>
+      <select id="bundleSelect" style="max-width:300px;" title="选择当前仓库下要审核的 PR-Lens Bundle"></select>
+      <select id="themeSelect" title="风格随来源平台自动同步，也可随时手动切换">
+        <option value="github-light">GitHub 浅色</option>
+        <option value="github-dark">GitHub 深色</option>
+        <option value="gitcode-light">GitCode 浅色</option>
+        <option value="gitcode-dark">GitCode 深色</option>
+        <option value="gitee-light">Gitee 浅色</option>
+        <option value="gitee-dark">Gitee 深色</option>
+      </select>
+      <a id="backToSourceLink" href="#" target="_blank" rel="noreferrer" style="display:none;font-size:11.5px;color:var(--accent);text-decoration:none;border:1px solid var(--border);padding:4px 9px;border-radius:7px;background:var(--panel-2);">← 返回原网页 ↗</a>
+      <span id="showcaseTitleBadge" style="display:none;font-size:12.5px;font-weight:700;color:var(--fg);max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      <a id="gitcodePrLink" href="#" target="_blank" rel="noreferrer" style="display:none;font-size:11.5px;font-weight:700;color:#ffffff;text-decoration:none;background:linear-gradient(135deg,#fc5531,#e11d48);padding:4px 11px;border-radius:7px;white-space:nowrap;box-shadow:0 2px 8px rgba(252,85,49,0.28);">🔗 查看 GitCode 原 PR ↗</a>
+    </div>
+    <div class="toolbar">
+      <select id="gateSelect" title="审批门禁状态（AI 协作铁律）">
+        <option value="reviewing">📝 审批中（AI 暂不修改）</option>
+        <option value="ready_to_fix">✅ 已审批结束（可交 AI 整改）</option>
+        <option value="approved_final">🚀 已定版发布</option>
+      </select>
+      <button id="btnCopyRevisionPrompt" class="amber" title="把本 PR 填写的疑问、修改建议及特性树调整整理成可直接发给 AI 修改并推送到 GitHub Pages 的 Prompt">📋 复制 AI 修订 Prompt</button>
+      <button id="btnValidate">🩺 Schema 校验</button>
+      <button id="btnSave" class="primary">💾 备份并保存 JSON</button>
+    </div>
+  </header>
+
+  <div class="tabs-bar">
+    <div class="row">
+      <button class="tab-btn active-tab" data-tab="breakdown">🧩 需求拆解（动机 · 意义 · 子步骤）</button>
+      <button class="tab-btn" data-tab="chains">🧭 执行调用链与批注</button>
+      <button class="tab-btn" data-tab="files">📁 核心 / 非核心文件</button>
+      <button class="tab-btn" data-tab="risks">⚠️ 风险与审查结论</button>
+      <button class="tab-btn" data-tab="lineage">🌳 特性与 Bugfix 树</button>
+      <span class="hint" style="margin-left:6px;">
+        点击中间代码<strong>行号</strong>可一键加 ★ 批注 · <span class="kbd">1</span>通过 <span class="kbd">2</span>小修 <span class="kbd">3</span>打回 <span class="kbd">←/→</span>切换
+      </span>
+    </div>
+    <div id="statusBanner" class="status-banner">就绪 · 三栏实时 Diff 已连接</div>
+  </div>
+
+  <div class="mobile-pane-bar" id="mobilePaneBar">
+    <button id="btnToggleLeftDrawer" class="mp-btn mp-only-tablet" style="flex:0 0 auto;">☰ 文件 & 目录</button>
+    <button class="mp-btn mp-only-mobile" data-mp="left">📁 文件 & 阶段</button>
+    <button class="mp-btn mp-only-mobile active-tab" data-mp="diff">💻 源码 Diff</button>
+    <button class="mp-btn mp-only-mobile" data-mp="right" id="mpRightBtn">🎬 动画 / 修订</button>
+  </div>
+
+  <main>
+    <aside class="pane left-pane" id="leftPane">
+      <div class="left-files-panel" id="leftFilesPanel">
+        <div class="left-files-head" id="leftFilesHead" title="点击折叠或展开变更文件列表">
+          <span id="leftFilesTitle">📁 变更文件 (0)</span>
+          <span class="lf-toggle" id="leftFilesToggle">▾</span>
+        </div>
+        <div class="left-files-list" id="leftFilesList"></div>
+      </div>
+      <div class="left-nav-scroll" id="leftNavScroll"></div>
+    </aside>
+
+    <section class="diff-pane">
+      <div class="diff-topbar">
+        <div class="row" style="flex:1;min-width:0;">
+          <span class="hint">当前源码 Diff：</span>
+          <select id="diffFileSelect" style="flex:1;min-width:120px;max-width:460px;"></select>
+        </div>
+        <div class="row" style="flex-shrink:0;">
+          <button id="btnPlayWalkthrough" class="wt-play-trigger" style="display:none;" title="播放真人风格语音导读：自动切文件、激光笔逐行高亮，并在右栏同步展示分层动画">▶ 播放语音导读</button>
+          <button id="btnDiffLayout" title="在单栏与左右分栏代码视图间自由切换">🔀 切左右分栏</button>
+          <span id="diffRangeBadge" class="badge">点击行号加 ★ 批注</span>
+        </div>
+      </div>
+      <div class="diff-stage-wrap">
+        <div class="diff-scroll" id="diffScroll"></div>
+      </div>
+      <div class="wt-bar" id="walkthroughBar">
+        <div class="wt-top-row">
+          <div class="row">
+            <button id="wtBtnPrev" title="上一幕">⏮</button>
+            <button id="wtBtnToggle" class="wt-play-trigger">▶ 播放</button>
+            <button id="wtBtnNext" title="下一幕">⏭</button>
+            <button id="wtBtnNextCta" class="wt-next-cta" title="看完当前代码/动画后点击继续下一幕（快捷键 Space）">▶ 看完了，下一幕</button>
+            <button id="wtBtnSpeed" title="切换播放倍速">1.0x</button>
+            <span id="wtFnPill" class="wt-fn-pill">📍 准备就绪</span>
+          </div>
+          <div class="row">
+            <span id="wtCueCounter" class="hint mono">0 / 0</span>
+            <button id="wtBtnDiagram" style="display:none;" title="按快捷键 E 随时在「右栏动画」和「提疑问/AI二轮修订」之间切换">✏️ 提修改 (E)</button>
+            <button id="wtBtnStepPause" title="开启后每讲完一幕自动暂停；默认连续播放，按 Space 随时暂停/继续">⏩ 逐幕停顿: 关</button>
+            <button id="wtBtnSpotlight" class="active-tab" title="用小红点激光笔指出当前讲解的代码行（不压暗任何其他代码）">🔴 红点激光: 开</button>
+            <button id="wtBtnFollow" class="active-tab" title="讲到哪个函数就自动滚动并高亮到哪里">🎯 自动跳代码: 开</button>
+            <button id="wtBtnClose" title="收起字幕栏并暂停">× 收起</button>
+          </div>
+        </div>
+        <div class="wt-timeline-wrap">
+          <div id="wtSegments" class="wt-segments" title="点击任意片段直接跳转到对应函数与语音"></div>
+          <span id="wtTimeLabel" class="wt-time">00:00 / 00:00</span>
+        </div>
+        <div class="wt-subtitle-box">
+          <span id="wtSecTag" class="wt-sec-tag">语音导读</span>
+          <div id="wtSubtitleText" class="wt-subtitle-text">点击「播放」开始语音导读，中间代码激光笔逐行指读，右边同步播放分层动画。</div>
+        </div>
+        <audio id="wtAudio" preload="auto" style="display:none;"></audio>
+      </div>
+    </section>
+
+    <section class="right-stage-wrap">
+      <div class="pane right-pane" id="rightPane"></div>
+      <div class="wt-diagram-stage" id="wtDiagramStage">
+        <div class="wt-diag-head">
+          <div style="min-width:0;">
+            <div class="wt-diag-title" id="wtDiagTitle">架构分层动画</div>
+            <div class="wt-diag-sub" id="wtDiagSub">随语音深度自动切换总图与底层动画 · 点击卡片跳转</div>
+          </div>
+          <button id="wtDiagToEditBtn" class="amber" title="看不懂或想改文案？按快捷键 E 隐藏动画、暂停播放并弹出修改框">✏️ 没看懂/提修改 (E)</button>
+        </div>
+        <div class="wt-diag-level-tabs" id="wtDiagLevelTabs"></div>
+        <div class="wt-diag-svg-box" id="wtDiagSvgBox"></div>
+        <div class="wt-diag-caption">
+          <span id="wtDiagCaptionText">🎙️ 配合左侧代码激光笔同步讲解</span>
+          <button id="wtDiagNextCta" class="wt-next-cta">▶ 下一幕 (Space)</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+<script>window.__PR_LENS_STATIC_MODE__ = true; window.__PR_LENS_SINGLE_PR__ = {"id": "2026-11-27-pooled-kv-migration", "title": "Ascend/MindIE-Motor !1622 · 【feature】增加池化数据迁移特性（故障重配置 & K8s 主动缩容 KV 保留）", "gitcodeUrl": "https://gitcode.com/Ascend/MindIE-Motor/merge_requests/1622/diffs", "gitcodeLabel": "🔗 打开 GitCode 原 PR (!1622) ↗"};</script>
+  <script>
+    const QUICK_TAGS = [
+      "需求拆解不够直观",
+      "调用关系不准",
+      "批注太啰嗦",
+      "行号偏移",
+      "缺少外跳 calls",
+      "核心/非核心误判"
+    ];
+
+    const state = {
+      staticMode: Boolean(window.__PR_LENS_STATIC_MODE__),
+      repos: [],
+      currentRepoKey: "",
+      bundles: [],
+      atlas: null,
+      atlasDirty: false,
+      treeChangeLog: [],
+      selectedFeatureIdx: 0,
+      currentId: "",
+      bundle: null,
+      diffFiles: [],
+      activeDiffPath: "",
+      highlightRange: null, // { path, startLine, endLine }
+      feedback: { nodes: {}, files: {}, review_status: {}, questions: {} },
+      activeTab: "breakdown",
+      diffLayout: (function() { try { return localStorage.getItem("pr-lens-studio:diff-layout") || "unified"; } catch { return "unified"; } })(),
+      flatNodes: [],
+      walkthrough: null,
+      wtAudioUrl: "",
+      wtActiveCueIdx: -1,
+      wtActivePtrIdx: 0,
+      wtActiveDiagStepIdx: 0,
+      wtStepPause: false,
+      wtWaitingNext: false,
+      wtEditOverlay: false,
+      wtManualDiagramId: "",
+      wtAutoFollow: true,
+      wtSpotlight: true,
+      wtSpeed: 1.0,
+      wtBarOpen: false,
+      selectedNodeIdx: 0,
+      selectedPhaseIdx: 0,
+      selectedStepIdx: 0,
+      selectedSubIdx: -1,
+      dirty: false
+    };
+
+    function loadLocalQuestions() {
+      try {
+        return JSON.parse(localStorage.getItem("pr-lens-studio:questions") || "{}");
+      } catch {
+        return {};
+      }
+    }
+    function saveLocalQuestions(qMap) {
+      try {
+        localStorage.setItem("pr-lens-studio:questions", JSON.stringify(qMap));
+      } catch {}
+    }
+    function getQuestionsForCurrentPr() {
+      const id = state.currentId || "__global__";
+      state.feedback.questions = state.feedback.questions || {};
+      return state.feedback.questions[id] || [];
+    }
+    function addQuestionForCurrentPr(kind, scope, fileRef, text) {
+      const clean = (text || "").trim();
+      if (!clean) return;
+      const id = state.currentId || "__global__";
+      state.feedback.questions = state.feedback.questions || {};
+      const list = state.feedback.questions[id] || [];
+      list.push({
+        id: "q-" + Date.now(),
+        kind,
+        scope,
+        fileRef,
+        text: clean,
+        createdAt: new Date().toLocaleTimeString()
+      });
+      state.feedback.questions[id] = list;
+      saveLocalQuestions(state.feedback.questions);
+      updateCopyPromptBtn();
+      void persistFeedback();
+    }
+    function removeQuestionForCurrentPr(qId) {
+      const id = state.currentId || "__global__";
+      if (!state.feedback.questions?.[id]) return;
+      state.feedback.questions[id] = state.feedback.questions[id].filter((x) => x.id !== qId);
+      saveLocalQuestions(state.feedback.questions);
+      updateCopyPromptBtn();
+      void persistFeedback();
+    }
+    function updateCopyPromptBtn() {
+      const btn = $("btnCopyRevisionPrompt");
+      if (!btn) return;
+      const qCnt = getQuestionsForCurrentPr().length;
+      const tCnt = state.treeChangeLog.length;
+      const total = qCnt + tCnt;
+      btn.textContent = total > 0 ? `📋 复制 AI 修订 Prompt (${total})` : "📋 复制 AI 修订 Prompt";
+    }
+    function getCurrentFocusContextLabel() {
+      const hl = state.highlightRange ? `${state.highlightRange.path}:L${state.highlightRange.startLine}-L${state.highlightRange.endLine}` : (state.activeDiffPath || "");
+      if (state.wtBarOpen && state.walkthrough && state.wtActiveCueIdx >= 0) {
+        const cue = (state.walkthrough.cues || [])[state.wtActiveCueIdx];
+        if (cue) {
+          return {
+            scope: `🎙️ 语音导读第 ${state.wtActiveCueIdx + 1} 幕 (${cue.id}) · ${cue.section || ""} / ${cue.label || ""}`,
+            fileRef: hl
+          };
+        }
+      }
+      if (state.activeTab === "breakdown") {
+        const ph = state.bundle?.story?.requirementBreakdown?.[state.selectedPhaseIdx];
+        const st = ph?.steps?.[state.selectedStepIdx];
+        const sub = state.selectedSubIdx >= 0 ? st?.substeps?.[state.selectedSubIdx] : null;
+        return {
+          scope: sub ? `需求拆解 · ${ph?.phase || ""} / ${st?.title || ""} / ${sub.title}` : (st ? `需求拆解 · ${ph?.phase || ""} / ${st.title}` : `需求拆解 · ${ph?.title || "总览"}`),
+          fileRef: hl
+        };
+      }
+      if (state.activeTab === "chains") {
+        const item = state.flatNodes[state.selectedNodeIdx];
+        return { scope: `执行调用链 · ${item?.node?.id || ""} ${item?.node?.title || ""}`, fileRef: hl };
+      }
+      if (state.activeTab === "lineage") {
+        const node = (state.atlas?.featureTree || [])[state.selectedFeatureIdx];
+        return { scope: `特性演进树 · ${node?.featureChangeId || ""}`, fileRef: "" };
+      }
+      return { scope: `PR 审查 · ${state.activeTab}`, fileRef: hl };
+    }
+    function buildAiRevisionPrompt() {
+      const repoEntry = state.repos.find((r) => r.key === state.currentRepoKey) || {};
+      const bItem = state.bundles.find((b) => b.id === state.currentId) || {};
+      const relBundle = bItem.relPath || `fixtures/${state.currentRepoKey || "mindie-motor"}/.pr-lens/changes/${state.currentId}.json`;
+      const relAtlas = `fixtures/${state.currentRepoKey || "mindie-motor"}/.pr-lens/atlas/index.json`;
+      const relWtScript = state.walkthrough ? `fixtures/${state.currentRepoKey || "mindie-motor"}/.pr-lens/walkthroughs/${state.currentId}.script.json` : "";
+      const qs = getQuestionsForCurrentPr();
+      const nodeFbs = Object.entries(state.feedback.nodes || {})
+        .filter(([k, v]) => k.startsWith(`${state.currentId}::`) && ((v.comment || "").trim() || (v.tags || []).length > 0 || v.verdict === "minor" || v.verdict === "reject"));
+
+      const lines = [
+        "请作为资深工程师，严格按照我下面在 PR-Lens Review Studio 中留下的**疑问与修改建议**，对对应 PR 语义审查 JSON（及语音导读脚本）进行**定点二轮修订**（未提及的节点保持原样，不要随意重写）：",
+        "",
+        "## 1. 目标上下文",
+        `- 仓库：${repoEntry.repoName || state.bundle?.meta?.repo || state.currentRepoKey}`,
+        `- 目标 PR / ChangeId：\`${state.currentId}\`（${state.bundle?.meta?.title || ""}）`,
+        `- Bundle JSON 路径：\`${relBundle}\``,
+        `- 本仓特性树路径：\`${relAtlas}\``,
+        ...(relWtScript ? [`- 语音导读脚本路径：\`${relWtScript}\``] : []),
+        "",
+      ];
+
+      lines.push("## 2. 人工疑问与定向修改意见");
+      if (qs.length === 0 && nodeFbs.length === 0) {
+        lines.push("- （当前未填写具体条目，请重点复核本 PR 的 `why`、`significance`、行内 `★` 批注准确度，以及是否漏掉关键并发/边界风险。）");
+      } else {
+        qs.forEach((q, idx) => {
+          const tag = q.kind === "question" ? "❓ 没看懂/追问" : "✏️ 修改建议";
+          lines.push(`${idx + 1}. **${tag}** [${q.scope}]${q.fileRef ? `（代码位置：\`${q.fileRef}\`）` : ""}`);
+          lines.push(`   - 内容：${q.text}`);
+        });
+        nodeFbs.forEach(([k, v]) => {
+          const nid = k.split("::")[1] || k;
+          lines.push(`- **🧭 节点评审意见** \`${nid}\`（${v.title || ""}）：verdict=${v.verdict || "note"}，tags=[${(v.tags || []).join(", ")}]，备注：${v.comment || ""}`);
+        });
+      }
+
+      if (state.treeChangeLog.length > 0) {
+        lines.push("", "## 3. 本仓 Feature ↔ Bugfix 演进树调整清单");
+        state.treeChangeLog.forEach((entry, idx) => {
+          lines.push(`${idx + 1}. ${entry}`);
+        });
+      }
+
+      lines.push(
+        "",
+        "## 4. 请按以下闭环执行",
+        "1. **结合真实源码核实**：阅读上述代码位置及上下游调用链，不要凭空编造机制或行号。",
+        "2. **定点修订与解惑**：针对每一条「❓ 没看懂/追问」，先给出清晰解答，再把解释沉淀进对应节点的 `why` / `detail` / `rationale` 或行内 `★` 批注；针对每一条「✏️ 修改建议」与特性树调整，直接更新对应 JSON 文件。",
+        `3. **三门禁质检**：运行 \`pnpm pr-lens:lint-bundle -- --bundle ${relBundle} --strict-voice\` 确认 Schema、行号与去 AI 味全部 PASS。`,
+        ...(relWtScript ? [`4. **语音导读二轮重配（如有修改导读文案/激光笔）**：仅改动对应幕，运行 \`python3 tools/build_walkthrough_audio.py --speed 0.96 --script ${relWtScript}\`（会自动复用未改句缓存并拉平 -16 LUFS）。`] : []),
+        `${relWtScript ? "5" : "4"}. **同步发布到 GitHub Pages**：运行 \`pnpm studio:export-pages\` 重新生成静态站点并提交推送到 GitHub Pages 分支。`,
+      );
+      return lines.join("\n");
+    }
+    async function copyTextSafe(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.cssText = "position:fixed;left:-9999px;top:0;";
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand("copy");
+        ta.remove();
+        return ok;
+      } catch {
+        return false;
+      }
+    }
+
+    const $ = (id) => document.getElementById(id);
+    const setStatus = (msg) => { $("statusBanner").textContent = msg; };
+    const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+
+    function autoResizeTextarea(ta) {
+      if (!ta) return;
+      ta.style.height = "auto";
+      ta.style.height = Math.max(44, ta.scrollHeight + 4) + "px";
+    }
+
+    function wireAutoResize(root) {
+      if (!root) return;
+      root.querySelectorAll("textarea").forEach((ta) => {
+        autoResizeTextarea(ta);
+        ta.addEventListener("input", () => autoResizeTextarea(ta));
+      });
+    }
+
+    function updateDiffLayoutBtn() {
+      const btn = $("btnDiffLayout");
+      if (!btn) return;
+      btn.textContent = state.diffLayout === "split" ? "📄 切单栏视图" : "🔀 切左右分栏";
+    }
+
+    function flattenNodes(bundle) {
+      const list = [];
+      for (const chain of (bundle?.story?.requirements || [])) {
+        for (const stage of (chain.children || [])) {
+          list.push({ kind: "stage", chainTitle: chain.title, node: stage });
+          for (const leaf of (stage.children || [])) {
+            list.push({ kind: "leaf", chainTitle: chain.title, node: leaf });
+          }
+        }
+      }
+      return list;
+    }
+
+    function collectInlineNotesForPath(filePath) {
+      const map = new Map();
+      if (!state.bundle) return map;
+      const walk = (nodes) => {
+        for (const n of nodes || []) {
+          for (const a of n.anchors || []) {
+            if (a.path === filePath) {
+              for (const nt of a.notes || []) {
+                const arr = map.get(nt.line) || [];
+                arr.push(nt.text);
+                map.set(nt.line, arr);
+              }
+            }
+          }
+          walk(n.children);
+        }
+      };
+      walk(state.bundle.story?.requirements);
+      return map;
+    }
+
+    function focusDiffAnchor(anchor, scroll = true) {
+      if (!anchor || !anchor.path) return;
+      state.activeDiffPath = anchor.path;
+      state.highlightRange = {
+        path: anchor.path,
+        startLine: anchor.startLine || 1,
+        endLine: anchor.endLine || anchor.startLine || 1
+      };
+      renderDiffPane(scroll);
+    }
+
+    const VALID_THEMES = ["github-light", "github-dark", "gitcode-light", "gitcode-dark", "gitee-light", "gitee-dark"];
+    function resolveInitialTheme(hostParam, skinParam, sourceUrl) {
+      const skin = (skinParam || "").toLowerCase();
+      const host = (hostParam || "").toLowerCase();
+      const src = (sourceUrl || "").toLowerCase();
+      const isDark = skin.includes("dark");
+      const isLight = skin.includes("light");
+      let platform = host;
+      if (!platform) {
+        if (src.includes("gitcode.com") || src.includes("gitcode.net") || src.includes("atomgit.com")) platform = "gitcode";
+        else if (src.includes("gitee.com")) platform = "gitee";
+        else if (src.includes("github.com")) platform = "github";
+      }
+      if (platform === "gitee") return isDark ? "gitee-dark" : "gitee-light";
+      if (platform === "gitcode") return isDark ? "gitcode-dark" : (isLight ? "gitcode-light" : "gitcode-light");
+      if (platform === "github") return isDark ? "github-dark" : (isLight ? "github-light" : "github-light");
+      if (VALID_THEMES.includes(skin)) return skin;
+      try {
+        const saved = localStorage.getItem("pr-lens-studio:theme");
+        if (saved && VALID_THEMES.includes(saved)) return saved;
+      } catch {}
+      return "github-dark";
+    }
+
+    function applyStudioTheme(theme, persist = false) {
+      const next = VALID_THEMES.includes(theme) ? theme : "github-dark";
+      document.documentElement.setAttribute("data-studio-theme", next);
+      const sel = $("themeSelect");
+      if (sel) sel.value = next;
+      if (persist) {
+        try { localStorage.setItem("pr-lens-studio:theme", next); } catch {}
+      }
+    }
+
+    async function apiFetchJson(localUrl, staticUrl) {
+      if (!state.staticMode) {
+        try {
+          const r = await fetch(localUrl);
+          if (r.ok) return await r.json();
+        } catch {}
+      }
+      state.staticMode = true;
+      const sr = await fetch(staticUrl);
+      if (!sr.ok) return null;
+      return await sr.json();
+    }
+
+    async function loadBundlesList() {
+      const params = new URLSearchParams(window.location.search);
+      const deepId = params.get("id") || "";
+      const deepRepo = params.get("repo") || "";
+      const deepTab = params.get("tab") || "";
+      const deepNode = params.get("node") || "";
+      const deepFile = params.get("file") || "";
+      const deepLine = Number(params.get("line") || "0") || 0;
+      const deepHost = params.get("host") || "";
+      const deepSkin = params.get("skin") || "";
+      const sourceUrl = params.get("sourceUrl") || "";
+
+      applyStudioTheme(resolveInitialTheme(deepHost, deepSkin, sourceUrl), false);
+
+      if (sourceUrl && /^https?:\/\//i.test(sourceUrl)) {
+        const backEl = $("backToSourceLink");
+        if (backEl) {
+          backEl.href = sourceUrl;
+          backEl.style.display = "inline-block";
+          backEl.title = `返回正在审查的原网页：${sourceUrl}`;
+        }
+      }
+
+      const reposData = await apiFetchJson("/api/repos", "./data/repos.json");
+      state.repos = reposData?.repos || [];
+
+      if (state.staticMode) {
+        const badge = $("studioVersionBadge");
+        const singlePr = window.__PR_LENS_SINGLE_PR__ || null;
+        if (singlePr) {
+          if (badge) badge.textContent = "PR-Lens · 单 PR 交互式语音导读";
+          $("repoSelect").style.display = "none";
+          $("bundleSelect").style.display = "none";
+          $("gateSelect").style.display = "none";
+          $("btnValidate").style.display = "none";
+          $("btnSave").style.display = "none";
+          const stBadge = $("showcaseTitleBadge");
+          if (stBadge && singlePr.title) {
+            stBadge.textContent = singlePr.title;
+            stBadge.title = singlePr.title;
+            stBadge.style.display = "inline-block";
+          }
+          const gcLink = $("gitcodePrLink");
+          if (gcLink && singlePr.gitcodeUrl) {
+            gcLink.href = singlePr.gitcodeUrl;
+            gcLink.textContent = singlePr.gitcodeLabel || "🔗 查看 GitCode 原 PR ↗";
+            gcLink.style.display = "inline-flex";
+          }
+          if (!deepHost && !deepSkin) {
+            applyStudioTheme("gitcode-light", false);
+          }
+        } else {
+          if (badge) badge.textContent = "v0.15.0 · GitHub Pages 静态托管模式";
+          $("btnSave").textContent = "📋 静态模式请复制 Prompt";
+          $("btnValidate").style.display = "none";
+        }
+      }
+
+      const rSel = $("repoSelect");
+      rSel.innerHTML = "";
+      for (const r of state.repos) {
+        const opt = document.createElement("option");
+        opt.value = r.key;
+        opt.textContent = `📁 ${r.repoName} (${r.bundleCount})`;
+        rSel.appendChild(opt);
+      }
+
+      let initialRepoKey = state.repos[0]?.key || "mindie-motor";
+      if (deepRepo) {
+        const hit = state.repos.find((r) => r.key.toLowerCase() === deepRepo.toLowerCase() || r.repoName.toLowerCase().includes(deepRepo.toLowerCase()));
+        if (hit) initialRepoKey = hit.key;
+      } else if (deepId.includes("gitee") || deepId.includes("sensevoice")) {
+        const hit = state.repos.find((r) => r.key.includes("modelzoo") || r.repoName.toLowerCase().includes("modelzoo"));
+        if (hit) initialRepoKey = hit.key;
+      }
+      rSel.value = initialRepoKey;
+      await selectRepo(initialRepoKey, { id: deepId, tab: deepTab, node: deepNode, file: deepFile, line: deepLine });
+    }
+
+    async function selectRepo(repoKey, deep = null) {
+      state.currentRepoKey = repoKey;
+      state.selectedFeatureIdx = 0;
+      state.atlasDirty = false;
+      state.treeChangeLog = [];
+      state.diffFiles = [];
+      state.activeDiffPath = "";
+      state.highlightRange = null;
+      const [bListData, atlasData] = await Promise.all([
+        apiFetchJson(`/api/bundles?repo=${encodeURIComponent(repoKey)}`, `./data/${encodeURIComponent(repoKey)}/bundles.json`),
+        apiFetchJson(`/api/atlas?repo=${encodeURIComponent(repoKey)}`, `./data/${encodeURIComponent(repoKey)}/atlas.json`),
+      ]);
+      state.atlas = atlasData?.atlas || atlasData || null;
+      state.bundles = bListData?.bundles || [];
+      const remoteFb = bListData?.feedback || { nodes: {}, files: {}, review_status: {} };
+      state.feedback = {
+        ...remoteFb,
+        questions: { ...(remoteFb.questions || {}), ...loadLocalQuestions() },
+      };
+
+      const sel = $("bundleSelect");
+      sel.innerHTML = "";
+      for (const b of state.bundles) {
+        const opt = document.createElement("option");
+        opt.value = b.id;
+        opt.textContent = `${b.hasWalkthrough ? "🎙️ " : ""}${b.id} (${b.coreFiles}/${b.totalFiles} 核心)`;
+        sel.appendChild(opt);
+      }
+      updateDiffLayoutBtn();
+      updateCopyPromptBtn();
+      if (state.bundles.length > 0) {
+        const deepId = deep?.id || "";
+        const initialId = state.bundles.some((b) => b.id === deepId) ? deepId : state.bundles[0].id;
+        sel.value = initialId;
+        await selectBundle(initialId, deep);
+      } else {
+        state.bundle = null;
+        state.diffFiles = [];
+        renderAll();
+      }
+    }
+
+    async function selectBundle(id, deep = null) {
+      state.currentId = id;
+      setStatus(`正在加载 ${id} 与真实 Git 代码 Diff...`);
+      const rk = encodeURIComponent(state.currentRepoKey || "mindie-motor");
+      const [bData, dData] = await Promise.all([
+        apiFetchJson(`/api/bundle?id=${encodeURIComponent(id)}`, `./data/${rk}/bundles/${encodeURIComponent(id)}.json`),
+        apiFetchJson(`/api/diff?id=${encodeURIComponent(id)}`, `./data/${rk}/diffs/${encodeURIComponent(id)}.json`),
+      ]);
+      state.bundle = bData?.bundle || bData;
+      state.bundle.story.requirementBreakdown = state.bundle.story.requirementBreakdown || [];
+      state.diffFiles = dData?.files || [];
+      state.flatNodes = flattenNodes(state.bundle);
+      state.selectedNodeIdx = 0;
+      updateCopyPromptBtn();
+      state.selectedPhaseIdx = 0;
+      state.selectedStepIdx = 0;
+      state.selectedSubIdx = -1;
+      state.dirty = false;
+
+      // Populate diff file selector + left sidebar live file list
+      const dfSel = $("diffFileSelect");
+      dfSel.innerHTML = "";
+      for (const f of state.diffFiles) {
+        const opt = document.createElement("option");
+        opt.value = f.path;
+        opt.textContent = `${f.path} (+${f.additions} -${f.deletions})`;
+        dfSel.appendChild(opt);
+      }
+      state.activeDiffPath = state.diffFiles[0]?.path || "";
+      renderLeftFileList();
+
+      const gate = state.feedback.review_status?.[id]?.status || "reviewing";
+      $("gateSelect").value = gate;
+
+      // Apply deep-link tab / node / file / line from GitHub / GitCode / Gitee!
+      let deepFocused = false;
+      if (deep) {
+        if (deep.tab && ["breakdown", "chains", "files", "risks"].includes(deep.tab)) {
+          state.activeTab = deep.tab;
+          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active-tab", b.dataset.tab === deep.tab));
+        }
+        if (deep.node) {
+          // Try matching breakdown phase/step/substep
+          const phases = state.bundle.story.requirementBreakdown || [];
+          for (let p = 0; p < phases.length; p++) {
+            const steps = phases[p].steps || [];
+            for (let s = 0; s < steps.length; s++) {
+              if (steps[s].id === deep.node || steps[s].linkedReqId === deep.node) {
+                state.selectedPhaseIdx = p;
+                state.selectedStepIdx = s;
+                state.selectedSubIdx = -1;
+                if (steps[s].anchor) { focusDiffAnchor(steps[s].anchor, true); deepFocused = true; }
+              }
+              const subs = steps[s].substeps || [];
+              for (let k = 0; k < subs.length; k++) {
+                if (subs[k].id === deep.node || subs[k].linkedReqId === deep.node) {
+                  state.selectedPhaseIdx = p;
+                  state.selectedStepIdx = s;
+                  state.selectedSubIdx = k;
+                  if (subs[k].anchor) { focusDiffAnchor(subs[k].anchor, true); deepFocused = true; }
+                }
+              }
+            }
+          }
+          // Try matching execution chain node
+          const chainIdx = state.flatNodes.findIndex((x) => x.node.id === deep.node);
+          if (chainIdx >= 0) {
+            state.selectedNodeIdx = chainIdx;
+            if (!deepFocused && state.flatNodes[chainIdx].node.anchors?.[0]) {
+              focusDiffAnchor(state.flatNodes[chainIdx].node.anchors[0], true);
+              deepFocused = true;
+            }
+          }
+        }
+        if (deep.file) {
+          const lineNum = deep.line > 0 ? deep.line : 1;
+          focusDiffAnchor({ path: deep.file, startLine: lineNum, endLine: lineNum + 8 }, true);
+          deepFocused = true;
+        }
+      }
+
+      if (!deepFocused) {
+        const firstPhaseStepAnchor = state.bundle.story.requirementBreakdown?.[0]?.steps?.[0]?.anchor;
+        const firstNodeAnchor = state.flatNodes?.[0]?.node?.anchors?.[0];
+        if (firstPhaseStepAnchor) focusDiffAnchor(firstPhaseStepAnchor, true);
+        else if (firstNodeAnchor) focusDiffAnchor(firstNodeAnchor, true);
+        else renderDiffPane(false);
+      }
+
+      renderAll();
+      void loadWalkthroughForCurrentBundle(id);
+      setStatus(deep && (deep.file || deep.node)
+        ? `🔗 已从原网页直达 ${id} · ${deep.file ? `${deep.file}:L${deep.line || 1}` : deep.node}`
+        : `已加载 ${id} · ${state.diffFiles.length} 个代码 Diff 文件 · 点击任意行号可直接加 ★ 批注`);
+    }
+
+    function fmtWtTime(sec) {
+      const s = Math.max(0, Math.floor(Number(sec) || 0));
+      const mm = String(Math.floor(s / 60)).padStart(2, "0");
+      const ss = String(s % 60).padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    function stopWalkthroughPlayback() {
+      const audio = $("wtAudio");
+      if (audio) {
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+      }
+      state.walkthrough = null;
+      state.wtAudioUrl = "";
+      state.wtActiveCueIdx = -1;
+      state.wtBarOpen = false;
+      const trig = $("btnPlayWalkthrough");
+      if (trig) { trig.style.display = "none"; trig.classList.remove("playing"); }
+      const bar = $("walkthroughBar");
+      if (bar) bar.classList.remove("open");
+      const diag = $("wtDiagramStage");
+      if (diag) diag.classList.remove("visible");
+      state.wtEditOverlay = false;
+      state.wtManualDiagramId = "";
+      state.wtWaitingNext = false;
+    }
+
+    async function loadWalkthroughForCurrentBundle(id) {
+      stopWalkthroughPlayback();
+      const rk = encodeURIComponent(state.currentRepoKey || "mindie-motor");
+      const encId = encodeURIComponent(id);
+      let data = null;
+      if (!state.staticMode) {
+        try {
+          const r = await fetch(`/api/walkthrough?repo=${rk}&id=${encId}`);
+          if (r.ok) data = await r.json();
+        } catch {}
+      } else {
+        try {
+          const r = await fetch(`./data/${rk}/walkthroughs/${encId}.json`);
+          if (r.ok) {
+            const doc = await r.json();
+            data = { ok: true, walkthrough: doc, audioUrl: `./data/${rk}/walkthroughs/${doc.audioFile || `${id}.mp3`}` };
+          }
+        } catch {}
+      }
+      if (!data || !data.ok || !data.walkthrough || !(data.walkthrough.cues || []).length) return;
+      if (state.currentId !== id) return;
+
+      state.walkthrough = data.walkthrough;
+      state.wtAudioUrl = data.audioUrl || "";
+      state.wtActiveCueIdx = -1;
+      state.wtPendingSeek = null;
+
+      const audio = $("wtAudio");
+      if (audio && state.wtAudioUrl) {
+        audio.src = state.wtAudioUrl;
+        audio.playbackRate = state.wtSpeed;
+      }
+
+      const trig = $("btnPlayWalkthrough");
+      if (trig) {
+        trig.style.display = "inline-flex";
+        trig.textContent = `▶ 播放语音导读 (${fmtWtTime(state.walkthrough.durationSec)})`;
+        trig.classList.remove("playing");
+      }
+      buildWalkthroughSegments();
+      renderWalkthroughBar();
+      if (window.__PR_LENS_SINGLE_PR__) {
+        state.wtBarOpen = true;
+        applyWalkthroughCue(0, true, 0, 0);
+        setStatus("🎧 单 PR 交互式语音导读已就绪 · 点击「▶ 播放」或按 Space 开始，按 E 随时提修改");
+      }
+    }
+
+    function buildWalkthroughSegments() {
+      const segWrap = $("wtSegments");
+      const cues = state.walkthrough?.cues || [];
+      if (!segWrap) return;
+      segWrap.innerHTML = "";
+      cues.forEach((c, i) => {
+        const segDur = Math.max(0.5, (c.endSec || 0) - (c.startSec || 0));
+        const seg = document.createElement("div");
+        seg.className = "wt-seg";
+        seg.style.flex = String(segDur);
+        seg.title = `${i + 1}. ${c.label || c.section} (${fmtWtTime(c.startSec)}): ${c.subtitle}`;
+        const fill = document.createElement("div");
+        fill.className = "wt-seg-fill";
+        seg.appendChild(fill);
+        seg.onclick = () => jumpToWalkthroughCue(i, true);
+        segWrap.appendChild(seg);
+      });
+    }
+
+    function renderWalkthroughBar() {
+      const wt = state.walkthrough;
+      const bar = $("walkthroughBar");
+      const trig = $("btnPlayWalkthrough");
+      const audio = $("wtAudio");
+      if (!wt || !bar) return;
+
+      bar.classList.toggle("open", state.wtBarOpen);
+      const isPlaying = Boolean(audio && !audio.paused && !audio.ended);
+      if (trig) {
+        trig.classList.toggle("playing", isPlaying);
+        trig.textContent = isPlaying
+          ? `⏸ 导读播放中 (${fmtWtTime(audio.currentTime)} / ${fmtWtTime(wt.durationSec)})`
+          : `▶ 播放语音导读 (${fmtWtTime(wt.durationSec)})`;
+      }
+      const btnToggle = $("wtBtnToggle");
+      if (btnToggle) {
+        btnToggle.classList.toggle("playing", isPlaying);
+        btnToggle.textContent = isPlaying ? "⏸ 暂停" : "▶ 播放";
+      }
+
+      const cues = wt.cues || [];
+      const curIdx = state.wtActiveCueIdx >= 0 ? state.wtActiveCueIdx : 0;
+      const curCue = cues[curIdx];
+      const hasAnyDiag = Boolean((wt.diagrams && Object.keys(wt.diagrams).length > 0) || wt.diagram);
+      const curPtr = getActiveWalkthroughPointer(curCue);
+      const curDStep = getActiveDiagramStep(curCue);
+      const totalDur = Math.max(0.1, Number(wt.durationSec) || Number(audio?.duration) || 1);
+      const curT = Number(audio?.currentTime) || 0;
+
+      const btnDiag = $("wtBtnDiagram");
+      if (btnDiag) {
+        btnDiag.style.display = hasAnyDiag ? "inline-flex" : "none";
+        btnDiag.classList.toggle("active-tab", state.wtEditOverlay);
+        btnDiag.textContent = state.wtEditOverlay ? "🎬 返回动画 (E)" : "✏️ 提修改 (E)";
+      }
+
+      const showNextCta = Boolean(state.wtWaitingNext && curIdx < cues.length - 1);
+      const nextLabel = `▶ 看完了，下一幕 (${curIdx + 2}/${cues.length}) · Space`;
+      const cta1 = $("wtBtnNextCta");
+      const cta2 = $("wtDiagNextCta");
+      if (cta1) { cta1.classList.toggle("show", showNextCta); cta1.textContent = nextLabel; }
+      if (cta2) { cta2.classList.toggle("show", showNextCta); cta2.textContent = nextLabel; }
+
+      const fnPill = $("wtFnPill");
+      if (fnPill && curCue) {
+        const fname = (curCue.anchor?.path || "").split("/").pop() || "";
+        const lStart = curPtr ? curPtr.startLine : curCue.anchor?.startLine;
+        const lEnd = curPtr ? curPtr.endLine : curCue.anchor?.endLine;
+        const range = lStart ? (lEnd && lEnd !== lStart ? `L${lStart}-L${lEnd}` : `L${lStart}`) : "";
+        fnPill.textContent = curPtr
+          ? `🔴 ${fname}:${range} · ${curPtr.note || curCue.anchor?.symbol || ""}`
+          : `🗺️ ${curCue.section || curCue.label || ""}`;
+        fnPill.title = `${curCue.anchor?.path || ""} (${curCue.label || ""})`;
+      }
+      const cntEl = $("wtCueCounter");
+      if (cntEl) cntEl.textContent = `${curIdx + 1} / ${cues.length}`;
+      const timeEl = $("wtTimeLabel");
+      if (timeEl) timeEl.textContent = `${fmtWtTime(curT)} / ${fmtWtTime(totalDur)}`;
+      const secEl = $("wtSecTag");
+      if (secEl && curCue) secEl.textContent = curCue.section || "语音导读";
+      const subEl = $("wtSubtitleText");
+      if (subEl && curCue) {
+        const rawSub = curCue.subtitle || "";
+        const clause = curPtr?.clause || curDStep?.clause || "";
+        const pos = clause ? rawSub.indexOf(clause) : -1;
+        if (pos >= 0) {
+          subEl.innerHTML =
+            esc(rawSub.slice(0, pos)) +
+            `<mark class="wt-sub-laser">${esc(clause)}</mark>` +
+            esc(rawSub.slice(pos + clause.length));
+        } else {
+          subEl.textContent = rawSub;
+        }
+      }
+      renderWalkthroughDiagram();
+
+      const segWrap = $("wtSegments");
+      if (segWrap) {
+        const segEls = segWrap.children;
+        for (let i = 0; i < cues.length && i < segEls.length; i++) {
+          const c = cues[i];
+          const seg = segEls[i];
+          seg.className = "wt-seg" + (i < state.wtActiveCueIdx ? " done" : i === state.wtActiveCueIdx ? " active" : "");
+          const fill = seg.firstElementChild;
+          if (fill) {
+            if (i < state.wtActiveCueIdx) fill.style.width = "100%";
+            else if (i === state.wtActiveCueIdx) {
+              const pct = Math.max(0, Math.min(100, ((curT - c.startSec) / Math.max(0.1, c.endSec - c.startSec)) * 100));
+              fill.style.width = `${pct.toFixed(1)}%`;
+            } else {
+              fill.style.width = "0%";
+            }
+          }
+        }
+      }
+    }
+
+    function getActiveWalkthroughPointer(cue) {
+      const ptrs = cue?.pointers || [];
+      if (!ptrs.length) return null;
+      const idx = Math.max(0, Math.min(ptrs.length - 1, state.wtActivePtrIdx || 0));
+      return ptrs[idx] || null;
+    }
+
+    function findPointerIndexForTime(cue, t) {
+      const ptrs = cue?.pointers || [];
+      if (!ptrs.length) return 0;
+      for (let i = ptrs.length - 1; i >= 0; i--) {
+        if (t >= (ptrs[i].startSec ?? cue.startSec) - 0.05) return i;
+      }
+      return 0;
+    }
+
+    function getActiveDiagramStep(cue) {
+      const steps = cue?.diagramSteps || [];
+      if (!steps.length) return null;
+      const idx = Math.max(0, Math.min(steps.length - 1, state.wtActiveDiagStepIdx || 0));
+      return steps[idx] || null;
+    }
+
+    function findDiagramStepIndexForTime(cue, t) {
+      const steps = cue?.diagramSteps || [];
+      if (!steps.length) return 0;
+      for (let i = steps.length - 1; i >= 0; i--) {
+        if (t >= (steps[i].startSec ?? cue.startSec) - 0.05) return i;
+      }
+      return 0;
+    }
+
+    const DIAG_PALETTE = {
+      rose:    { stroke: "#ef4444", badgeBg: "rgba(239,68,68,0.18)", badgeFg: "#ef4444", fill: "var(--panel-2)" },
+      emerald: { stroke: "#10b981", badgeBg: "rgba(16,185,129,0.18)", badgeFg: "#10b981", fill: "var(--panel-2)" },
+      blue:    { stroke: "#3b82f6", badgeBg: "rgba(59,130,246,0.18)", badgeFg: "#3b82f6", fill: "var(--panel-2)" },
+      amber:   { stroke: "#f59e0b", badgeBg: "rgba(245,158,11,0.18)", badgeFg: "#d97706", fill: "var(--panel-2)" },
+      violet:  { stroke: "#8b5cf6", badgeBg: "rgba(139,92,246,0.18)", badgeFg: "#8b5cf6", fill: "var(--panel-2)" },
+    };
+
+    function resolveActiveDiagram(curCue) {
+      const wt = state.walkthrough;
+      if (!wt) return { id: "", diag: null };
+      const map = wt.diagrams || {};
+      const keys = Object.keys(map);
+      if (keys.length > 0) {
+        const picked =
+          (state.wtManualDiagramId && map[state.wtManualDiagramId] ? state.wtManualDiagramId : "") ||
+          (curCue?.diagramId && map[curCue.diagramId] ? curCue.diagramId : "") ||
+          keys[0];
+        return { id: picked, diag: map[picked] };
+      }
+      if (wt.diagram) return { id: "default", diag: wt.diagram };
+      return { id: "", diag: null };
+    }
+
+    function toggleWalkthroughEditOverlay(forceVal = null) {
+      if (!state.walkthrough || !state.wtBarOpen) return;
+      const next = forceVal === null ? !state.wtEditOverlay : Boolean(forceVal);
+      state.wtEditOverlay = next;
+      if (next) {
+        const audio = $("wtAudio");
+        if (audio && !audio.paused) audio.pause();
+        renderRightPane();
+        wireAutoResize($("rightPane"));
+        const rp = $("rightPane");
+        if (rp) rp.scrollTop = 0;
+        if (window.innerWidth < 860) setMobilePane("right");
+        setTimeout(() => {
+          const ta = $("revInputTa");
+          if (ta) ta.focus();
+        }, 60);
+        setStatus("✏️ 动画已隐藏并暂停播放 · 请写下疑问或修改建议，点「复制 AI 修订 Prompt」交给 AI 二轮修改（再按 E 返回动画）");
+      } else {
+        setStatus("🎬 已恢复右栏实时分层动画");
+      }
+      renderWalkthroughBar();
+    }
+
+    function renderWalkthroughDiagram() {
+      const stage = $("wtDiagramStage");
+      if (!stage) return;
+      const cues = state.walkthrough?.cues || [];
+      const curCue = state.wtActiveCueIdx >= 0 ? cues[state.wtActiveCueIdx] : cues[0];
+      const { id: activeDiagId, diag } = resolveActiveDiagram(curCue);
+      const shouldShow = Boolean(state.wtBarOpen && !state.wtEditOverlay && diag);
+      stage.classList.toggle("visible", shouldShow);
+      if (!shouldShow || !diag) return;
+
+      $("wtDiagTitle").textContent = diag.title || "架构分层动画";
+      $("wtDiagSub").textContent = diag.subtitle || "";
+
+      // Render multi-level diagram chips (L0 总图 -> L1 入口 -> L2 底层/控制面/故障)
+      const lvlWrap = $("wtDiagLevelTabs");
+      if (lvlWrap) {
+        const map = state.walkthrough?.diagrams || {};
+        const keys = Object.keys(map);
+        lvlWrap.innerHTML = "";
+        if (keys.length > 1) {
+          keys.forEach((k) => {
+            const chip = document.createElement("button");
+            chip.className = `wt-lvl-chip ${k === activeDiagId ? "on" : ""}`;
+            chip.textContent = map[k].level || k;
+            chip.onclick = () => {
+              state.wtManualDiagramId = k;
+              renderWalkthroughDiagram();
+            };
+            lvlWrap.appendChild(chip);
+          });
+        }
+      }
+
+      const dStep = (curCue?.diagramId === activeDiagId || !state.wtManualDiagramId) ? getActiveDiagramStep(curCue) : null;
+      const activeNodes = new Set(dStep?.activeNodes || []);
+      const visitedNodes = new Set(dStep?.visitedNodes || []);
+      const activeEdges = new Set(dStep?.activeEdges || []);
+      if (!dStep && (diag.nodes || []).length > 0) {
+        // When user manually peeks at another level, show all nodes clearly so it's easy to read & click
+        (diag.nodes || []).forEach((n) => visitedNodes.add(n.id));
+      }
+
+      $("wtDiagCaptionText").textContent = dStep?.caption
+        ? `✨ ${dStep.caption}`
+        : (state.wtWaitingNext ? "✅ 本幕讲解完成，看完可点「下一幕」或按 Space 继续" : `🎙️ ${curCue?.label || ""}`);
+
+      const edgesSvg = (diag.edges || []).map((e) => {
+        const isAct = activeEdges.has(e.id);
+        const particle = isAct
+          ? `<circle r="4.5" fill="#fbbf24" stroke="#ef4444" stroke-width="1.5"><animateMotion dur="1.3s" repeatCount="indefinite" path="${esc(e.d)}" /></circle>`
+          : "";
+        return `
+          <path id="wt-edge-${esc(e.id)}" d="${esc(e.d)}" class="wt-diag-edge ${isAct ? "active" : ""}" marker-end="url(#${isAct ? "wtArrowAct" : "wtArrowDim"})" />
+          ${particle}
+          ${e.label ? `<text x="${e.lx}" y="${e.ly}" class="wt-diag-edge-label ${isAct ? "active" : ""}">${esc(e.label)}</text>` : ""}
+        `;
+      }).join("");
+
+      const nodesSvg = (diag.nodes || []).map((n) => {
+        const pal = DIAG_PALETTE[n.color] || DIAG_PALETTE.emerald;
+        const isAct = activeNodes.has(n.id);
+        const isVis = visitedNodes.has(n.id);
+        const stCls = isAct ? "state-active" : isVis ? "state-visited" : "state-dim";
+        const subLines = String(n.sub || "").split("\n").filter(Boolean);
+        const subTspans = subLines.map((line, li) =>
+          `<tspan x="${n.x + 14}" dy="${li === 0 ? 0 : 15}">${esc(line)}</tspan>`
+        ).join("");
+        const pulseDot = isAct
+          ? `<circle cx="${n.x + n.w - 15}" cy="${n.y + 16}" r="5.5" fill="#ef4444"><animate attributeName="r" values="4.5;7.5;4.5" dur="1.2s" repeatCount="indefinite" /><animate attributeName="opacity" values="1;0.45;1" dur="1.2s" repeatCount="indefinite" /></circle>`
+          : "";
+        return `
+          <g class="wt-diag-node ${stCls}" data-jump-cue="${n.jumpCueIdx ?? 0}">
+            <rect class="wt-node-card" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="${pal.fill}" stroke="${pal.stroke}" stroke-width="${isAct ? 3 : 1.6}" />
+            <rect x="${n.x + 12}" y="${n.y + 9}" width="${Math.min(n.w - 36, 168)}" height="19" rx="6" fill="${pal.badgeBg}" />
+            <text x="${n.x + 20}" y="${n.y + 22}" font-size="10.5" font-weight="800" fill="${pal.badgeFg}">${esc(n.badge || "")}</text>
+            ${pulseDot}
+            <text x="${n.x + 14}" y="${n.y + 44}" font-size="13" font-weight="800" fill="var(--fg)">${esc(n.title || "")}</text>
+            ${subTspans ? `<text x="${n.x + 14}" y="${n.y + 62}" font-size="10.8" fill="var(--muted)">${subTspans}</text>` : ""}
+          </g>
+        `;
+      }).join("");
+
+      const box = $("wtDiagSvgBox");
+      box.innerHTML = `
+        <svg viewBox="${esc(diag.viewBox || "0 0 420 510")}" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="wtArrowDim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--border)" />
+            </marker>
+            <marker id="wtArrowAct" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+            </marker>
+          </defs>
+          ${edgesSvg}
+          ${nodesSvg}
+        </svg>
+      `;
+      box.querySelectorAll(".wt-diag-node[data-jump-cue]").forEach((el) => {
+        el.onclick = () => {
+          const jIdx = Number(el.getAttribute("data-jump-cue"));
+          state.wtManualDiagramId = "";
+          jumpToWalkthroughCue(jIdx, true);
+        };
+      });
+    }
+
+    function applyWalkthroughCue(idx, forceFocus = false, ptrIdx = 0, dStepIdx = 0) {
+      const cues = state.walkthrough?.cues || [];
+      if (idx < 0 || idx >= cues.length) return;
+      const cueChanged = idx !== state.wtActiveCueIdx;
+      const ptrChanged = ptrIdx !== state.wtActivePtrIdx;
+      state.wtActiveCueIdx = idx;
+      state.wtActivePtrIdx = ptrIdx;
+      state.wtActiveDiagStepIdx = dStepIdx;
+      if (cueChanged) {
+        state.wtManualDiagramId = "";
+        state.wtWaitingNext = false;
+      }
+      const cue = cues[idx];
+      const ptr = getActiveWalkthroughPointer(cue);
+
+      if ((cueChanged || ptrChanged || forceFocus) && state.wtAutoFollow && cue.anchor) {
+        const focusAnchor = ptr
+          ? { ...cue.anchor, startLine: ptr.startLine, endLine: ptr.endLine }
+          : cue.anchor;
+        focusDiffAnchor(focusAnchor, true);
+        if (cueChanged || forceFocus) {
+          if (state.activeTab === "breakdown" && typeof cue.phaseIdx === "number") {
+            state.selectedPhaseIdx = cue.phaseIdx;
+            if (typeof cue.stepIdx === "number") state.selectedStepIdx = cue.stepIdx;
+            state.selectedSubIdx = -1;
+            renderLeftPane();
+            renderRightPane();
+          } else if (state.activeTab === "chains" && cue.nodeId) {
+            const ci = state.flatNodes.findIndex((x) => x.node.id === cue.nodeId);
+            if (ci >= 0) {
+              state.selectedNodeIdx = ci;
+              renderLeftPane();
+              renderRightPane();
+            }
+          }
+        }
+        const lnTag = ptr
+          ? (ptr.endLine !== ptr.startLine ? `L${ptr.startLine}-L${ptr.endLine}` : `L${ptr.startLine}`)
+          : `L${cue.anchor.startLine}-L${cue.anchor.endLine}`;
+        setStatus(`🔴 第 ${idx + 1}/${cues.length} 幕 · ${cue.anchor.path}:${lnTag} · ${ptr?.note || cue.label}`);
+      }
+      renderWalkthroughBar();
+    }
+
+    function findCueIndexForTime(t) {
+      const cues = state.walkthrough?.cues || [];
+      if (!cues.length) return -1;
+      for (let i = cues.length - 1; i >= 0; i--) {
+        if (t >= cues[i].startSec - 0.06) return i;
+      }
+      return 0;
+    }
+
+    function syncWalkthroughByTime(forceFocus = false) {
+      const audio = $("wtAudio");
+      if (!audio || !state.walkthrough) return;
+      if (state.wtPendingSeek) {
+        const ps = state.wtPendingSeek;
+        if (Math.abs(audio.currentTime - ps.targetSec) <= 1.2) {
+          state.wtPendingSeek = null;
+        } else if (Date.now() - ps.ts < 3000) {
+          if (audio.seekable && audio.seekable.length > 0 && audio.seekable.end(audio.seekable.length - 1) >= ps.targetSec) {
+            try { audio.currentTime = ps.targetSec; } catch {}
+          }
+          renderWalkthroughBar();
+          return;
+        } else {
+          state.wtPendingSeek = null;
+        }
+      }
+      const cues = state.walkthrough.cues || [];
+      const curIdx = state.wtActiveCueIdx;
+      // Interactive Step-by-Step Scene Auto-Pause: pause cleanly at end of current scene so user digests at their own pace!
+      if (
+        !forceFocus &&
+        state.wtStepPause &&
+        !audio.paused &&
+        curIdx >= 0 &&
+        curIdx < cues.length - 1
+      ) {
+        const curCue = cues[curIdx];
+        if (audio.currentTime >= curCue.endSec - 0.04) {
+          audio.pause();
+          state.wtWaitingNext = true;
+          try { audio.currentTime = Math.max(curCue.startSec, curCue.endSec - 0.03); } catch {}
+          setStatus(`⏸ 第 ${curIdx + 1}/${cues.length} 幕讲完已暂停，看完代码后点「看完了，下一幕」或按 Space 继续`);
+          renderWalkthroughBar();
+          return;
+        }
+      }
+      const idx = findCueIndexForTime(audio.currentTime);
+      if (idx >= 0) {
+        const cue = cues[idx];
+        const ptrIdx = findPointerIndexForTime(cue, audio.currentTime);
+        const dStepIdx = findDiagramStepIndexForTime(cue, audio.currentTime);
+        if (
+          idx !== state.wtActiveCueIdx ||
+          ptrIdx !== state.wtActivePtrIdx ||
+          dStepIdx !== state.wtActiveDiagStepIdx ||
+          forceFocus
+        ) {
+          applyWalkthroughCue(idx, forceFocus, ptrIdx, dStepIdx);
+        } else {
+          positionRedLaserDot();
+          renderWalkthroughBar();
+        }
+      }
+    }
+
+    function jumpToWalkthroughCue(idx, autoPlay = true) {
+      const cues = state.walkthrough?.cues || [];
+      const audio = $("wtAudio");
+      if (!cues.length || !audio) return;
+      const clamped = Math.max(0, Math.min(cues.length - 1, idx));
+      const targetSec = Math.max(0, cues[clamped].startSec + 0.02);
+      state.wtBarOpen = true;
+      state.wtWaitingNext = false;
+      state.wtPendingSeek = { targetSec, idx: clamped, ts: Date.now() };
+      try { audio.currentTime = targetSec; } catch {}
+      applyWalkthroughCue(clamped, true, 0, 0);
+      if (autoPlay) {
+        audio.play().catch(() => {});
+      }
+    }
+
+    function advanceWalkthroughNextScene() {
+      const cues = state.walkthrough?.cues || [];
+      if (!cues.length) return;
+      const nextIdx = (state.wtActiveCueIdx >= 0 ? state.wtActiveCueIdx : 0) + 1;
+      if (nextIdx < cues.length) {
+        jumpToWalkthroughCue(nextIdx, true);
+      }
+    }
+
+    function toggleWalkthroughPlay() {
+      const audio = $("wtAudio");
+      if (!audio || !state.walkthrough) return;
+      state.wtBarOpen = true;
+      if (state.wtWaitingNext) {
+        advanceWalkthroughNextScene();
+        return;
+      }
+      if (audio.paused || audio.ended) {
+        if (audio.ended || state.wtActiveCueIdx < 0) {
+          audio.currentTime = 0;
+          applyWalkthroughCue(0, true);
+        }
+        audio.playbackRate = state.wtSpeed;
+        audio.play().catch((err) => {
+          setStatus(`⚠️ 浏览器阻止自动播放，请再点一次「▶ 播放」(${err?.message || ""})`);
+        });
+      } else {
+        audio.pause();
+      }
+      renderWalkthroughBar();
+    }
+
+    async function persistFeedback() {
+      saveLocalQuestions(state.feedback.questions || {});
+      if (state.staticMode) return;
+      try {
+        await fetch("/api/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(state.feedback)
+        });
+      } catch {}
+    }
+
+    async function saveAtlasToDisk() {
+      if (!state.atlas) return;
+      if (state.staticMode) {
+        const ok = await copyTextSafe(buildAiRevisionPrompt());
+        setStatus(ok ? "📋 静态托管模式：已把特性树调整打包进 AI 修订 Prompt 并复制！" : "请使用顶部「复制 AI 修订 Prompt」交给 AI 落盘");
+        return;
+      }
+      const res = await fetch("/api/save-atlas", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repo: state.currentRepoKey, atlas: state.atlas })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        state.atlasDirty = false;
+        setStatus(`✅ 特性树已备份(${data.backup})并落盘至 ${state.currentRepoKey}/atlas/index.json`);
+      } else {
+        setStatus(`❌ 保存特性树失败：${data.error}`);
+      }
+    }
+
+    function renderRevisionFeedbackCard(rp) {
+      if (state.wtBarOpen && state.wtEditOverlay) {
+        const ret = document.createElement("div");
+        ret.className = "wt-return-anim-bar";
+        ret.innerHTML = `
+          <span>✏️ <strong>二轮修订模式</strong>（动画已隐藏，写完复制 Prompt 发给 AI）</span>
+          <button id="btnReturnWtAnim" class="primary" style="padding:3px 9px;font-size:11px;">🎬 返回动画 (E)</button>
+        `;
+        ret.querySelector("#btnReturnWtAnim").onclick = () => toggleWalkthroughEditOverlay(false);
+        rp.appendChild(ret);
+      }
+      const ctxInfo = getCurrentFocusContextLabel();
+      const qs = getQuestionsForCurrentPr();
+      const card = document.createElement("div");
+      card.className = "card";
+      card.style.borderColor = "var(--accent)";
+      card.innerHTML = `
+        <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+          <h3 style="margin:0;">❓ 疑问 / 修改建议 → 交 AI 定点修订 (${qs.length})</h3>
+          <button id="btnInlineCopyRevPrompt" class="amber" style="padding:3px 8px;font-size:11px;">📋 复制 AI 修订 Prompt</button>
+        </div>
+        <div class="hint" style="margin-bottom:6px;">当前定位：<strong>${esc(ctxInfo.scope)}</strong>${ctxInfo.fileRef ? ` · <span class="mono">${esc(ctxInfo.fileRef)}</span>` : ""}</div>
+        <div class="row" style="margin-bottom:6px;">
+          <select id="revKindSel" style="width:120px;">
+            <option value="question">❓ 没看懂/追问</option>
+            <option value="suggestion">✏️ 修改建议</option>
+          </select>
+          <button id="btnAddRevItem" class="primary" style="padding:4px 9px;">+ 加入待修订清单</button>
+        </div>
+        <textarea id="revInputTa" rows="2" placeholder="写下你没看懂的逻辑、想追问的边界条件，或希望 AI 怎么改这段说明..."></textarea>
+        <div id="revListBox" style="margin-top:8px;"></div>
+      `;
+      card.querySelector("#btnAddRevItem").onclick = () => {
+        const ta = card.querySelector("#revInputTa");
+        const kind = card.querySelector("#revKindSel").value;
+        if (!(ta.value || "").trim()) {
+          setStatus("请先输入你的疑问或修改建议再点击加入");
+          return;
+        }
+        addQuestionForCurrentPr(kind, ctxInfo.scope, ctxInfo.fileRef, ta.value);
+        ta.value = "";
+        setStatus("✅ 已加入待修订清单，全部写完点「复制 AI 修订 Prompt」发给 AI 即可");
+        renderRightPane();
+        wireAutoResize($("rightPane"));
+      };
+      card.querySelector("#btnInlineCopyRevPrompt").onclick = async () => {
+        const ok = await copyTextSafe(buildAiRevisionPrompt());
+        setStatus(ok ? "✅ 已复制 AI 修订 Prompt！直接粘贴给 AI 修订并推送到 GitHub Pages" : "❌ 复制失败，请检查剪贴板权限");
+      };
+      const listBox = card.querySelector("#revListBox");
+      qs.forEach((q) => {
+        const item = document.createElement("div");
+        item.style.cssText = "border:1px solid var(--border);border-radius:6px;padding:6px 8px;margin-bottom:5px;background:var(--panel-2);font-size:11.5px;";
+        item.innerHTML = `
+          <div class="row" style="justify-content:space-between;flex-wrap:nowrap;align-items:flex-start;gap:6px;margin-bottom:3px;">
+            <span class="hint" style="min-width:0;word-break:break-word;"><strong>${q.kind === "question" ? "❓ 追问" : "✏️ 建议"}</strong> · ${esc(q.scope)}${q.fileRef ? ` (${esc(q.fileRef)})` : ""}</span>
+            <button class="pink" style="padding:1px 6px;font-size:10px;flex-shrink:0;">删</button>
+          </div>
+          <div style="color:var(--fg);line-height:1.45;white-space:pre-wrap;">${esc(q.text)}</div>
+        `;
+        item.querySelector("button").onclick = () => {
+          removeQuestionForCurrentPr(q.id);
+          renderRightPane();
+          wireAutoResize($("rightPane"));
+        };
+        listBox.appendChild(item);
+      });
+      rp.appendChild(card);
+    }
+
+    function renderDiffPane(shouldScroll = false) {
+      const sel = $("diffFileSelect");
+      if (state.activeDiffPath) sel.value = state.activeDiffPath;
+      const file = state.diffFiles.find((f) => f.path === state.activeDiffPath) || state.diffFiles[0];
+      const box = $("diffScroll");
+      if (!file) {
+        box.innerHTML = `<div style="padding:20px;color:var(--muted);">当前 Bundle 未找到对应 Git Diff（请确认本地 repos/MindIE-Motor 包含该 Commit）</div>`;
+        return;
+      }
+      state.activeDiffPath = file.path;
+      sel.value = file.path;
+      syncLeftFileListActive();
+
+      const hl = state.highlightRange && state.highlightRange.path === file.path ? state.highlightRange : null;
+      $("diffRangeBadge").textContent = hl
+        ? `高亮 L${hl.startLine}-L${hl.endLine} · 点行号加批注`
+        : `${file.path.split("/").pop()} · 点行号加批注`;
+
+      const notesByLine = collectInlineNotesForPath(file.path);
+
+      // Collect ALL semantic anchor blocks for this file (identical framing in Single & Split views!)
+      const blocks = [];
+      const pushBlock = (anchor, color, title) => {
+        if (!anchor || anchor.path !== file.path || !anchor.startLine) return;
+        blocks.push({
+          startLine: Number(anchor.startLine),
+          endLine: Number(anchor.endLine || anchor.startLine),
+          color: color || "amber",
+          title: title || anchor.symbol || "",
+          lit: false
+        });
+      };
+      const walkReqs = (nodes) => {
+        for (const n of nodes || []) {
+          for (const a of n.anchors || []) pushBlock(a, n.color || "purple", n.title);
+          if (n.children) walkReqs(n.children);
+        }
+      };
+      walkReqs(state.bundle?.story?.requirements || []);
+      for (const ph of state.bundle?.story?.requirementBreakdown || []) {
+        for (const st of ph.steps || []) {
+          if (st.anchor) pushBlock(st.anchor, "amber", `${ph.stage || ""} · ${st.title || ""}`);
+          for (const sub of st.substeps || []) {
+            if (sub.anchor) pushBlock(sub.anchor, "blue", sub.title);
+          }
+        }
+      }
+      for (const r of state.bundle?.riskRadar || []) {
+        for (const a of r.anchors || []) pushBlock(a, r.color || "rose", r.title);
+      }
+      if (hl) {
+        blocks.push({
+          startLine: Number(hl.startLine),
+          endLine: Number(hl.endLine || hl.startLine),
+          color: "amber",
+          title: `当前选中 L${hl.startLine}-L${hl.endLine}`,
+          lit: true
+        });
+      }
+
+      // Compute available newLine numbers in this diff so start/end borders close cleanly on visible lines!
+      const visibleNewLines = new Set();
+      for (const ln of file.lines || []) {
+        if (ln.type !== "hunk" && ln.newLine) visibleNewLines.add(Number(ln.newLine));
+      }
+      // Map each visible newLine -> winning frame block (active/lit wins over background blocks; tighter range wins)
+      const lineFrameMap = new Map();
+      const blockHeaderAtLine = new Map();
+      for (const blk of blocks) {
+        const matched = [];
+        for (let l = blk.startLine; l <= blk.endLine; l++) {
+          if (visibleNewLines.has(l)) matched.push(l);
+        }
+        if (matched.length === 0) continue;
+        const firstL = matched[0];
+        const lastL = matched[matched.length - 1];
+        const span = blk.endLine - blk.startLine;
+        if (blk.title && (!blockHeaderAtLine.has(firstL) || blk.lit)) {
+          blockHeaderAtLine.set(firstL, { title: blk.title, color: blk.color, lit: blk.lit });
+        }
+        for (const l of matched) {
+          const prev = lineFrameMap.get(l);
+          const better = !prev || (blk.lit && !prev.lit) || (blk.lit === prev.lit && span < prev.span);
+          if (better) {
+            lineFrameMap.set(l, {
+              color: blk.color,
+              lit: blk.lit,
+              span,
+              isStart: l === firstL,
+              isEnd: l === lastL
+            });
+          } else if (prev) {
+            if (l === firstL && blk.lit) prev.isStart = true;
+            if (l === lastL && blk.lit) prev.isEnd = true;
+          }
+        }
+      }
+      const frameAttrs = (newLineNum, isSplit) => {
+        if (!newLineNum) return "";
+        const n = Number(newLineNum);
+        const info = lineFrameMap.get(n);
+        let out = "";
+        if (info) {
+          out +=
+            ` data-pl-frame="${esc(info.color)}"` +
+            (isSplit ? ` data-pl-split="true"` : "") +
+            (info.lit ? ` data-pl-lit="true"` : "") +
+            (info.isStart ? ` data-pl-block-start="true"` : "") +
+            (info.isEnd ? ` data-pl-block-end="true"` : "");
+        }
+        if (wtRange && n >= wtRange.first && n <= wtRange.last) {
+          out +=
+            ` data-wt-super="true"` +
+            (isSplit && !info ? ` data-pl-split="true"` : "") +
+            (n === wtRange.first ? ` data-wt-start="true"` : "") +
+            (n === wtRange.last ? ` data-wt-end="true"` : "");
+        }
+        if (wtLaser && n >= wtLaser.first && n <= wtLaser.last) {
+          out +=
+            ` data-wt-laser="true"` +
+            (isSplit && !info && !(wtRange && n >= wtRange.first && n <= wtRange.last) ? ` data-pl-split="true"` : "") +
+            (n === wtLaser.first ? ` data-wt-laser-start="true"` : "") +
+            (n === wtLaser.last ? ` data-wt-laser-end="true"` : "");
+        }
+        return out;
+      };
+
+      // Compute active Walkthrough Function Context (wtRange) + Exact Line-Level Laser Pointer (wtLaser)
+      const wtActiveCue =
+        state.wtBarOpen && state.wtSpotlight && state.walkthrough && state.wtActiveCueIdx >= 0
+          ? (state.walkthrough.cues || [])[state.wtActiveCueIdx]
+          : null;
+      let wtRange = null;
+      let wtLaser = null;
+      if (wtActiveCue && wtActiveCue.anchor && wtActiveCue.anchor.path === file.path) {
+        const ws = Number(wtActiveCue.anchor.startLine || 1);
+        const we = Number(wtActiveCue.anchor.endLine || ws);
+        const matchedWt = [];
+        for (let l = ws; l <= we; l++) {
+          if (visibleNewLines.has(l)) matchedWt.push(l);
+        }
+        if (matchedWt.length > 0) {
+          wtRange = {
+            first: matchedWt[0],
+            last: matchedWt[matchedWt.length - 1],
+            cue: wtActiveCue,
+            idx: state.wtActiveCueIdx,
+            total: (state.walkthrough.cues || []).length,
+          };
+        }
+        const curPtr = getActiveWalkthroughPointer(wtActiveCue);
+        if (curPtr) {
+          const ps = Number(curPtr.startLine || ws);
+          const pe = Number(curPtr.endLine || ps);
+          const matchedLaser = [];
+          for (let l = ps; l <= pe; l++) {
+            if (visibleNewLines.has(l)) matchedLaser.push(l);
+          }
+          if (matchedLaser.length > 0) {
+            wtLaser = {
+              first: matchedLaser[0],
+              last: matchedLaser[matchedLaser.length - 1],
+              ptr: curPtr,
+            };
+          }
+        }
+      }
+      const isNoteInWt = (lnNum) => Boolean(wtRange && lnNum && Number(lnNum) >= wtRange.first && Number(lnNum) <= wtRange.last);
+      const isNoteInLaser = (lnNum) => Boolean(wtLaser && lnNum && Number(lnNum) >= wtLaser.first && Number(lnNum) <= wtLaser.last);
+      const wtBannerRow = (isSplit) => {
+        if (!wtRange) return "";
+        const sym = wtRange.cue.anchor?.symbol || wtRange.cue.label || "";
+        const textHtml = `<span class="wt-live-dot"></span>🎙️ 当前函数 [${wtRange.idx + 1}/${wtRange.total}] · ${esc(sym)} (L${wtRange.first}-L${wtRange.last})`;
+        return isSplit
+          ? `<tr class="wt-live-banner" data-wt-super="true"><td colspan="2" class="split-spacer"></td><td colspan="2" class="wt-live-cell">${textHtml}</td></tr>`
+          : `<tr class="wt-live-banner" data-wt-super="true"><td colspan="3" class="wt-live-cell">${textHtml}</td></tr>`;
+      };
+      const wtLaserBannerRow = (isSplit) => {
+        if (!wtLaser) return "";
+        const lnLabel = wtLaser.first === wtLaser.last ? `L${wtLaser.first}` : `L${wtLaser.first}-L${wtLaser.last}`;
+        const note = wtLaser.ptr.note || wtLaser.ptr.clause || "";
+        const textHtml = `<span class="wt-laser-dot"></span>🔴 激光笔指读 · ${lnLabel} · ${esc(note)}`;
+        return isSplit
+          ? `<tr class="wt-laser-banner" data-wt-laser="true"><td colspan="2" class="split-spacer"></td><td colspan="2" class="wt-laser-cell">${textHtml}</td></tr>`
+          : `<tr class="wt-laser-banner" data-wt-laser="true"><td colspan="3" class="wt-laser-cell">${textHtml}</td></tr>`;
+      };
+
+      const tblCls = "diff-tbl";
+      const rowsHtml = [];
+      if (state.diffLayout === "split") {
+        // Pair consecutive del + add blocks side-by-side (左右分栏) with ★ notes & frame boxes strictly in the RIGHT (新增) column!
+        const lines = file.lines || [];
+        let i = 0;
+        while (i < lines.length) {
+          const ln = lines[i];
+          if (ln.type === "hunk") {
+            rowsHtml.push(`<tr class="t-hunk"><td colspan="4">${esc(ln.text)}</td></tr>`);
+            i++;
+            continue;
+          }
+          if (ln.type === "ctx") {
+            const nLine = ln.newLine || "";
+            const oLine = ln.oldLine || "";
+            const rowId = ln.newLine ? `id="diff-ln-${ln.newLine}"` : "";
+            const hdr = ln.newLine ? blockHeaderAtLine.get(Number(ln.newLine)) : null;
+            if (hdr) {
+              rowsHtml.push(`<tr class="block-header-row" data-pl-hdr-color="${esc(hdr.color)}"><td colspan="2" class="split-spacer"></td><td colspan="2">★ ${esc(hdr.title)}</td></tr>`);
+            }
+            if (ln.newLine && notesByLine.has(ln.newLine)) {
+              for (const txt of notesByLine.get(ln.newLine)) {
+                rowsHtml.push(`<tr class="note-inline-row"><td colspan="2" class="split-spacer"></td><td colspan="2" class="split-right-note">★ ${esc(txt)}</td></tr>`);
+              }
+            }
+            rowsHtml.push(
+              `<tr ${rowId} class="t-ctx"${frameAttrs(ln.newLine, true)}>` +
+                `<td class="ln">${oLine}</td>` +
+                `<td class="code">${esc(ln.text || "")}</td>` +
+                `<td class="ln split-sep" data-click-ln="${nLine}" title="点击右侧第 ${nLine} 行添加 ★ 批注或绑定锚点">${nLine}</td>` +
+                `<td class="code">${esc(ln.text || "")}</td>` +
+              `</tr>`
+            );
+            i++;
+            continue;
+          }
+          const dels = [];
+          while (i < lines.length && lines[i].type === "del") dels.push(lines[i++]);
+          const adds = [];
+          while (i < lines.length && lines[i].type === "add") adds.push(lines[i++]);
+          const maxLen = Math.max(dels.length, adds.length);
+          for (let k = 0; k < maxLen; k++) {
+            const d = dels[k];
+            const a = adds[k];
+            const nLine = a?.newLine || "";
+            const oLine = d?.oldLine || "";
+            const rowId = a?.newLine ? `id="diff-ln-${a.newLine}"` : "";
+            const hdr = a?.newLine ? blockHeaderAtLine.get(Number(a.newLine)) : null;
+            if (hdr) {
+              rowsHtml.push(`<tr class="block-header-row" data-pl-hdr-color="${esc(hdr.color)}"><td colspan="2" class="split-spacer"></td><td colspan="2">★ ${esc(hdr.title)}</td></tr>`);
+            }
+            if (a?.newLine && notesByLine.has(a.newLine)) {
+              for (const txt of notesByLine.get(a.newLine)) {
+                rowsHtml.push(`<tr class="note-inline-row"><td colspan="2" class="split-spacer"></td><td colspan="2" class="split-right-note">★ ${esc(txt)}</td></tr>`);
+              }
+            }
+            rowsHtml.push(
+              `<tr ${rowId}${frameAttrs(a?.newLine, true)}>` +
+                `<td class="ln ${d ? "t-del" : ""}">${oLine}</td>` +
+                `<td class="code ${d ? "t-del" : ""}">${d ? esc("- " + (d.text || "")) : ""}</td>` +
+                `<td class="ln split-sep ${a ? "t-add" : ""}" data-click-ln="${nLine}" title="${nLine ? `点击右侧第 ${nLine} 行添加 ★ 批注或绑定锚点` : ""}">${nLine}</td>` +
+                `<td class="code ${a ? "t-add" : ""}">${a ? esc("+ " + (a.text || "")) : ""}</td>` +
+              `</tr>`
+            );
+          }
+        }
+        box.innerHTML = `<table class="${tblCls}"><colgroup><col style="width:44px"><col style="width:calc(50% - 44px)"><col style="width:44px"><col style="width:calc(50% - 44px)"></colgroup><tbody>${rowsHtml.join("")}</tbody></table><div id="wtLaserDot" class="wt-red-dot"><span class="wt-red-dot-ring"></span><span class="wt-red-dot-core"></span></div>`;
+      } else {
+        for (const ln of file.lines || []) {
+          if (ln.type === "hunk") {
+            rowsHtml.push(`<tr class="t-hunk"><td colspan="3">${esc(ln.text)}</td></tr>`);
+            continue;
+          }
+          const nLine = ln.newLine || "";
+          const oLine = ln.oldLine || "";
+          const cls = `t-${ln.type}`;
+          const prefix = ln.type === "add" ? "+ " : ln.type === "del" ? "- " : "  ";
+          const rowId = ln.newLine ? `id="diff-ln-${ln.newLine}"` : "";
+          const hdr = ln.newLine ? blockHeaderAtLine.get(Number(ln.newLine)) : null;
+          if (hdr) {
+            rowsHtml.push(`<tr class="block-header-row" data-pl-hdr-color="${esc(hdr.color)}"><td colspan="3">★ ${esc(hdr.title)}</td></tr>`);
+          }
+          if (ln.newLine && notesByLine.has(ln.newLine)) {
+            for (const txt of notesByLine.get(ln.newLine)) {
+              rowsHtml.push(`<tr class="note-inline-row"><td colspan="3">★ ${esc(txt)}</td></tr>`);
+            }
+          }
+          rowsHtml.push(
+            `<tr ${rowId} class="${cls}"${frameAttrs(ln.newLine, false)}>` +
+              `<td class="ln">${oLine}</td>` +
+              `<td class="ln" data-click-ln="${nLine}" title="点击第 ${nLine} 行添加 ★ 批注或绑定锚点">${nLine}</td>` +
+              `<td class="code">${esc(prefix + (ln.text || ""))}</td>` +
+            `</tr>`
+          );
+        }
+        box.innerHTML = `<table class="${tblCls}"><colgroup><col style="width:46px"><col style="width:46px"><col></colgroup><tbody>${rowsHtml.join("")}</tbody></table><div id="wtLaserDot" class="wt-red-dot"><span class="wt-red-dot-ring"></span><span class="wt-red-dot-core"></span></div>`;
+      }
+
+      box.querySelectorAll("td[data-click-ln]").forEach((td) => {
+        td.onclick = () => {
+          const clickedLine = Number(td.getAttribute("data-click-ln"));
+          if (!clickedLine) return;
+          handleDiffLineClick(file.path, clickedLine);
+        };
+      });
+
+      positionRedLaserDot();
+
+      if (shouldScroll && hl) {
+        const targetLn = wtLaser ? wtLaser.first : hl.startLine;
+        const focusEl = document.getElementById(`diff-ln-${targetLn}`);
+        if (focusEl) {
+          focusEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+    }
+
+    function positionRedLaserDot() {
+      const box = $("diffScroll");
+      const dot = $("wtLaserDot");
+      if (!box || !dot) return;
+      const cue =
+        state.wtBarOpen && state.wtSpotlight && state.walkthrough && state.wtActiveCueIdx >= 0
+          ? (state.walkthrough.cues || [])[state.wtActiveCueIdx]
+          : null;
+      if (!cue || !cue.anchor || cue.anchor.path !== state.activeDiffPath) {
+        dot.classList.remove("visible");
+        return;
+      }
+      const ptr = getActiveWalkthroughPointer(cue);
+      const startL = Number(ptr ? ptr.startLine : cue.anchor.startLine || 1);
+      const endL = Number(ptr ? ptr.endLine : cue.anchor.endLine || startL);
+      // Smoothly glide the red dot line-by-line across [startL..endL] as the current clause plays!
+      let targetL = startL;
+      const audio = $("wtAudio");
+      if (ptr && endL > startL && audio) {
+        const pStart = Number(ptr.startSec ?? cue.startSec ?? 0);
+        const pEnd = Number(ptr.endSec ?? cue.endSec ?? pStart + 1);
+        const ratio = Math.max(0, Math.min(0.999, (audio.currentTime - pStart) / Math.max(0.2, pEnd - pStart)));
+        targetL = startL + Math.floor(ratio * (endL - startL + 1));
+      }
+      let rowEl = document.getElementById(`diff-ln-${targetL}`);
+      if (!rowEl) {
+        for (let l = startL; l <= endL; l++) {
+          const cand = document.getElementById(`diff-ln-${l}`);
+          if (cand) { rowEl = cand; break; }
+        }
+      }
+      if (!rowEl) {
+        dot.classList.remove("visible");
+        return;
+      }
+      const codeCell = state.diffLayout === "split" ? rowEl.children[3] : rowEl.children[2];
+      const boxRect = box.getBoundingClientRect();
+      const cellRect = (codeCell || rowEl).getBoundingClientRect();
+      const top = cellRect.top - boxRect.top + box.scrollTop + cellRect.height / 2;
+      const left = cellRect.left - boxRect.left + box.scrollLeft + 8;
+      dot.style.top = `${Math.round(top)}px`;
+      dot.style.left = `${Math.round(left)}px`;
+      dot.classList.add("visible");
+    }
+
+    function handleDiffLineClick(filePath, lineNum) {
+      if (state.activeTab === "breakdown") {
+        const phases = state.bundle.story.requirementBreakdown || [];
+        const ph = phases[state.selectedPhaseIdx];
+        const st = ph?.steps?.[state.selectedStepIdx];
+        if (st) {
+          st.anchor = { path: filePath, side: "RIGHT", startLine: lineNum, endLine: lineNum + 10 };
+          state.dirty = true;
+          focusDiffAnchor(st.anchor, false);
+          renderRightPane();
+          setStatus(`✅ 已将需求步骤「${st.title}」锚点绑定到 ${filePath}:L${lineNum}`);
+          return;
+        }
+      }
+      const item = state.flatNodes[state.selectedNodeIdx];
+      const anchor = item?.node?.anchors?.[0];
+      if (anchor) {
+        anchor.notes = anchor.notes || [];
+        anchor.notes.push({ line: lineNum, text: "新批注：说明此处核心逻辑或边界约束" });
+        state.dirty = true;
+        renderAll();
+        setStatus(`✅ 已在第 ${lineNum} 行新增 ★ 批注（在右侧直接改文案，记得点保存！）`);
+      }
+    }
+
+    function renderLeftFileList() {
+      const list = $("leftFilesList");
+      const title = $("leftFilesTitle");
+      if (!list || !title) return;
+      const files = state.diffFiles || [];
+      title.textContent = `📁 变更文件 (${files.length})`;
+      list.innerHTML = "";
+      if (!files.length) {
+        list.innerHTML = `<div class="hint" style="padding:4px 6px;">暂无变更文件</div>`;
+        return;
+      }
+      for (const f of files) {
+        const parts = (f.path || "").split("/");
+        const base = parts.pop() || f.path;
+        const dir = parts.join("/");
+        const el = document.createElement("div");
+        el.className = `lf-item ${f.path === state.activeDiffPath ? "active" : ""}`;
+        el.dataset.path = f.path;
+        el.title = `${f.path} (+${f.additions || 0} -${f.deletions || 0})`;
+        el.innerHTML = `
+          <div class="lf-row1">
+            <span class="lf-dot"></span>
+            <span class="lf-name">${esc(base)}</span>
+            <span class="lf-now">当前</span>
+            <span class="lf-stats"><span class="lf-add">+${f.additions || 0}</span>${f.deletions ? `<span class="lf-del">-${f.deletions}</span>` : ""}</span>
+          </div>
+          ${dir ? `<div class="lf-dir">${esc(dir)}/</div>` : ""}
+        `;
+        el.onclick = () => {
+          state.activeDiffPath = f.path;
+          state.highlightRange = null;
+          renderDiffPane(false);
+          if (window.innerWidth < 860) {
+            setMobilePane("diff");
+          } else if (window.innerWidth < 1200) {
+            document.body.classList.remove("drawer-left-open");
+          }
+        };
+        list.appendChild(el);
+      }
+      syncLeftFileListActive();
+    }
+
+    function syncLeftFileListActive() {
+      const list = $("leftFilesList");
+      if (!list) return;
+      const cur = state.activeDiffPath || "";
+      let activeEl = null;
+      list.querySelectorAll(".lf-item").forEach((el) => {
+        const isAct = el.dataset.path === cur;
+        el.classList.toggle("active", isAct);
+        if (isAct) activeEl = el;
+      });
+      if (activeEl) {
+        activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    }
+
+    function renderLeftPane() {
+      const lp = $("leftNavScroll") || $("leftPane");
+      lp.innerHTML = "";
+      if (!state.bundle) return;
+
+      if (state.activeTab === "breakdown") {
+        const phases = state.bundle.story.requirementBreakdown || [];
+        if (!window.__PR_LENS_SINGLE_PR__) {
+          const addBtn = document.createElement("button");
+          addBtn.textContent = "+ 新增工程阶段";
+          addBtn.style.width = "100%";
+          addBtn.style.marginBottom = "8px";
+          addBtn.onclick = () => {
+            phases.push({
+              id: `phase-${Date.now()}`,
+              phase: `阶段 ${phases.length + 1}`,
+              title: "新工程阶段标题",
+              summary: "说明本阶段负责解决什么核心问题",
+              why: "说明不先做这一步会出现什么故障/竞态/协议问题",
+              significance: "说明本阶段为后续阶段建立了什么不变量或边界",
+              color: "blue",
+              steps: [{ id: `step-${Date.now()}`, title: "第一步", detail: "说明这步怎么落代码", anchor: { path: state.activeDiffPath || "file.py", side: "RIGHT", startLine: 1, endLine: 10 }, substeps: [] }]
+            });
+            state.selectedPhaseIdx = phases.length - 1;
+            state.selectedStepIdx = 0;
+            state.selectedSubIdx = -1;
+            state.dirty = true;
+            renderAll();
+          };
+          lp.appendChild(addBtn);
+        }
+
+        phases.forEach((ph, pIdx) => {
+          const subCount = (ph.steps || []).reduce((acc, s) => acc + (s.substeps || []).length, 0);
+          const phBox = document.createElement("div");
+          phBox.className = `node-item ${pIdx === state.selectedPhaseIdx ? "selected" : ""}`;
+          phBox.innerHTML = `
+            <div class="node-meta"><span>${esc(ph.phase)}</span><span>${(ph.steps || []).length}步${subCount ? `/${subCount}子步` : ""}</span></div>
+            <div class="node-title">${esc(ph.title)}</div>
+          `;
+          phBox.onclick = () => {
+            state.selectedPhaseIdx = pIdx;
+            state.selectedStepIdx = 0;
+            state.selectedSubIdx = -1;
+            if (ph.steps?.[0]?.anchor) focusDiffAnchor(ph.steps[0].anchor, true);
+            renderAll();
+          };
+          lp.appendChild(phBox);
+
+          if (pIdx === state.selectedPhaseIdx) {
+            (ph.steps || []).forEach((st, sIdx) => {
+              const sEl = document.createElement("div");
+              sEl.className = `node-item ${sIdx === state.selectedStepIdx && state.selectedSubIdx < 0 ? "selected" : ""}`;
+              sEl.style.marginLeft = "10px";
+              sEl.innerHTML = `
+                <div class="node-meta"><span>${pIdx + 1}.${sIdx + 1}</span><span>${st.anchor ? `L${st.anchor.startLine}` : ""}</span></div>
+                <div class="node-title" style="font-weight:500;">${esc(st.title)}</div>
+              `;
+              sEl.onclick = (e) => {
+                e.stopPropagation();
+                state.selectedStepIdx = sIdx;
+                state.selectedSubIdx = -1;
+                if (st.anchor) focusDiffAnchor(st.anchor, true);
+                renderAll();
+              };
+              lp.appendChild(sEl);
+
+              if (sIdx === state.selectedStepIdx && (st.substeps || []).length > 0) {
+                (st.substeps || []).forEach((sub, subIdx) => {
+                  const subEl = document.createElement("div");
+                  subEl.className = `node-item ${subIdx === state.selectedSubIdx ? "selected" : ""}`;
+                  subEl.style.marginLeft = "22px";
+                  subEl.style.padding = "5px 8px";
+                  const letter = String.fromCharCode(97 + (subIdx % 26));
+                  subEl.innerHTML = `
+                    <div class="node-meta"><span>↳ ${pIdx + 1}.${sIdx + 1}.${letter}</span><span>${sub.anchor ? `L${sub.anchor.startLine}` : ""}</span></div>
+                    <div class="node-title" style="font-size:11px;font-weight:400;">${esc(sub.title)}</div>
+                  `;
+                  subEl.onclick = (e) => {
+                    e.stopPropagation();
+                    state.selectedStepIdx = sIdx;
+                    state.selectedSubIdx = subIdx;
+                    if (sub.anchor) focusDiffAnchor(sub.anchor, true);
+                    renderAll();
+                  };
+                  lp.appendChild(subEl);
+                });
+              }
+            });
+          }
+        });
+      } else if (state.activeTab === "chains") {
+        state.flatNodes.forEach((item, idx) => {
+          const key = `${state.currentId}::${item.node.id}`;
+          const fb = state.feedback.nodes?.[key] || {};
+          const dot = fb.verdict === "pass" ? "✅" : fb.verdict === "minor" ? "⚠️" : fb.verdict === "reject" ? "❌" : "•";
+          const div = document.createElement("div");
+          div.className = `node-item ${idx === state.selectedNodeIdx ? "selected" : ""}`;
+          div.innerHTML = `
+            <div class="node-meta"><span>${dot} ${item.kind === "stage" ? "阶段" : "↳ 步骤"}</span><span>${item.node.anchors?.[0] ? `L${item.node.anchors[0].startLine}` : ""}</span></div>
+            <div class="node-title">${esc(item.node.title)}</div>
+          `;
+          div.onclick = () => {
+            state.selectedNodeIdx = idx;
+            if (item.node.anchors?.[0]) focusDiffAnchor(item.node.anchors[0], true);
+            renderAll();
+          };
+          lp.appendChild(div);
+        });
+      } else if (state.activeTab === "files") {
+        for (const mod of state.bundle.modules || []) {
+          for (const f of mod.files || []) {
+            const div = document.createElement("div");
+            div.className = `node-item ${f.path === state.activeDiffPath ? "selected" : ""}`;
+            div.innerHTML = `
+              <div class="node-meta"><span>${f.isCore ? "★ 核心" : "非核心"}</span><span class="mono">+${f.additions}/-${f.deletions}</span></div>
+              <div class="node-title mono" style="font-size:11px;word-break:break-all;">${esc(f.path)}</div>
+            `;
+            div.onclick = () => {
+              state.activeDiffPath = f.path;
+              state.highlightRange = null;
+              renderDiffPane(false);
+              renderLeftPane();
+            };
+            lp.appendChild(div);
+          }
+        }
+      } else if (state.activeTab === "lineage") {
+        const tree = state.atlas?.featureTree || [];
+        if (tree.length === 0) {
+          lp.innerHTML = `<div class="hint" style="padding:10px;">暂无特性演进树数据（请先运行 tools/build_feature_lineage.py）</div>`;
+          return;
+        }
+        tree.forEach((node, idx) => {
+          const bugCnt = (node.children || []).filter((c) => c.kind === "bugfix").length;
+          const isCur = node.featureChangeId === state.currentId || (node.children || []).some((c) => c.changeId === state.currentId);
+          const div = document.createElement("div");
+          div.className = `node-item ${idx === state.selectedFeatureIdx ? "selected" : ""}`;
+          div.innerHTML = `
+            <div class="node-meta" style="gap:6px;align-items:flex-start;">
+              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">FEATURE${node.pr ? ` !${node.pr}` : ""} · ${esc(node.moduleGroup || "")}</span>
+              <span style="white-space:nowrap;flex-shrink:0;">${bugCnt}修/${(node.children || []).length}子</span>
+            </div>
+            <div class="node-title">${esc(node.title)}${isCur ? " ★" : ""}</div>
+          `;
+          div.onclick = () => {
+            state.selectedFeatureIdx = idx;
+            renderAll();
+          };
+          lp.appendChild(div);
+        });
+      } else {
+        const risks = state.bundle.riskRadar || [];
+        const findings = state.bundle.reviewFindings || [];
+        [...risks.map(r => ({ kind: "风险", item: r })), ...findings.map(f => ({ kind: "审查", item: f }))].forEach((x) => {
+          const div = document.createElement("div");
+          div.className = "node-item";
+          div.innerHTML = `
+            <div class="node-meta"><span>${x.kind} · ${esc(x.item.severity)}</span></div>
+            <div class="node-title">${esc(x.item.title)}</div>
+          `;
+          div.onclick = () => {
+            if (x.item.anchors?.[0]) focusDiffAnchor(x.item.anchors[0], true);
+          };
+          lp.appendChild(div);
+        });
+      }
+    }
+
+    function setNodeVerdict(verdict) {
+      const item = state.flatNodes[state.selectedNodeIdx];
+      if (!item) return;
+      const key = `${state.currentId}::${item.node.id}`;
+      const prev = state.feedback.nodes[key] || { tags: [], comment: "" };
+      state.feedback.nodes[key] = { ...prev, verdict, title: item.node.title };
+      void persistFeedback();
+      renderAll();
+    }
+
+    function renderRightPane() {
+      const rp = $("rightPane");
+      rp.innerHTML = "";
+      if (!state.bundle && state.activeTab !== "lineage") return;
+      renderRevisionFeedbackCard(rp);
+
+      if (state.activeTab === "breakdown") {
+        const story = state.bundle.story;
+        const phases = story.requirementBreakdown || [];
+        const ph = phases[state.selectedPhaseIdx];
+        const st = ph?.steps?.[state.selectedStepIdx];
+
+        const sumCard = document.createElement("div");
+        sumCard.className = "card";
+        sumCard.innerHTML = `
+          <h3>📌 开头总结（一分钟读懂本 PR）</h3>
+          <div class="field"><label>Hook 导语（现状问题 + 本次改法）</label><textarea id="edHook" rows="2">${esc(story.hook || "")}</textarea></div>
+          <div class="field"><label>One-Liner 机制总结</label><textarea id="edOne" rows="2">${esc(story.oneLiner || "")}</textarea></div>
+        `;
+        rp.appendChild(sumCard);
+        $("edHook").oninput = (e) => { story.hook = e.target.value; state.dirty = true; };
+        $("edOne").oninput = (e) => { story.oneLiner = e.target.value; state.dirty = true; };
+
+        if (ph) {
+          const phCard = document.createElement("div");
+          phCard.className = "card";
+          phCard.innerHTML = `
+            <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+              <h3 style="margin:0;">🧩 当前工程阶段：${esc(ph.phase)}</h3>
+              <button id="btnDelPhase" class="pink">删除阶段</button>
+            </div>
+            <div class="field"><label>阶段编号（按真实工程职责命名）</label><input id="edPhTag" type="text" style="width:100%" value="${esc(ph.phase)}" /></div>
+            <div class="field"><label>阶段标题</label><input id="edPhTitle" type="text" style="width:100%" value="${esc(ph.title)}" /></div>
+            <div class="field"><label>阶段总览</label><textarea id="edPhSum" rows="2">${esc(ph.summary || "")}</textarea></div>
+            <div class="field"><label>为什么要做这个阶段（解决什么痛点/约束，不做会出什么问题）</label><textarea id="edPhWhy" rows="2">${esc(ph.why || "")}</textarea></div>
+            <div class="field"><label>做这个阶段的意义（建立什么不变量/边界）</label><textarea id="edPhSig" rows="2">${esc(ph.significance || "")}</textarea></div>
+            <button id="btnAddStep">+ 给本阶段添加一步</button>
+          `;
+          rp.appendChild(phCard);
+          $("edPhTag").oninput = (e) => { ph.phase = e.target.value; state.dirty = true; renderLeftPane(); };
+          $("edPhTitle").oninput = (e) => { ph.title = e.target.value; state.dirty = true; renderLeftPane(); };
+          $("edPhSum").oninput = (e) => { ph.summary = e.target.value; state.dirty = true; };
+          $("edPhWhy").oninput = (e) => { ph.why = e.target.value; state.dirty = true; };
+          $("edPhSig").oninput = (e) => { ph.significance = e.target.value; state.dirty = true; };
+          $("btnDelPhase").onclick = () => { phases.splice(state.selectedPhaseIdx, 1); state.selectedPhaseIdx = 0; state.selectedStepIdx = 0; state.selectedSubIdx = -1; state.dirty = true; renderAll(); };
+          $("btnAddStep").onclick = () => {
+            ph.steps.push({ id: `step-${Date.now()}`, title: "新增步骤", detail: "说明本步骤逻辑与约束", anchor: { path: state.activeDiffPath || "file.py", side: "RIGHT", startLine: 1, endLine: 10 }, substeps: [] });
+            state.selectedStepIdx = ph.steps.length - 1;
+            state.selectedSubIdx = -1;
+            state.dirty = true;
+            renderAll();
+          };
+        }
+
+        if (st) {
+          const activeTarget = (state.selectedSubIdx >= 0 && st.substeps?.[state.selectedSubIdx]) ? st.substeps[state.selectedSubIdx] : st;
+          const isSub = activeTarget !== st;
+          const stCard = document.createElement("div");
+          stCard.className = "card";
+          stCard.innerHTML = `
+            <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+              <h3 style="margin:0;">${isSub ? "↳ 当前子步骤" : "↳ 当前主步骤"}（点击中间代码行号可直接改锚点）</h3>
+              <button id="btnDelStep" class="pink">${isSub ? "删子步骤" : "删主步骤"}</button>
+            </div>
+            <div class="field"><label>标题</label><input id="edStTitle" type="text" style="width:100%" value="${esc(activeTarget.title)}" /></div>
+            <div class="field"><label>详细说明（做什么 + 守什么边界）</label><textarea id="edStDetail" rows="3">${esc(activeTarget.detail)}</textarea></div>
+            ${!isSub ? `<div class="field"><label>设计取舍 / 约束（可选）</label><textarea id="edStRat" rows="2">${esc(st.rationale || "")}</textarea></div>` : ""}
+            <div class="field"><label>锚定文件与行号</label>
+              <div class="row">
+                <input id="edStPath" type="text" style="flex:1" value="${esc(activeTarget.anchor?.path || "")}" />
+                <input id="edStStart" type="number" style="width:68px" value="${activeTarget.anchor?.startLine || 1}" />
+                <input id="edStEnd" type="number" style="width:68px" value="${activeTarget.anchor?.endLine || 1}" />
+              </div>
+            </div>
+            ${!isSub ? `<button id="btnAddSub">+ 给本步骤添加子步骤</button>` : ""}
+          `;
+          rp.appendChild(stCard);
+          $("edStTitle").oninput = (e) => { activeTarget.title = e.target.value; state.dirty = true; renderLeftPane(); };
+          $("edStDetail").oninput = (e) => { activeTarget.detail = e.target.value; state.dirty = true; };
+          if (!isSub && $("edStRat")) {
+            $("edStRat").oninput = (e) => { st.rationale = e.target.value || undefined; state.dirty = true; };
+          }
+          $("edStPath").oninput = (e) => { activeTarget.anchor = activeTarget.anchor || { path: "", side: "RIGHT", startLine: 1, endLine: 1 }; activeTarget.anchor.path = e.target.value; state.dirty = true; };
+          $("edStStart").oninput = (e) => { activeTarget.anchor = activeTarget.anchor || { path: state.activeDiffPath, side: "RIGHT", startLine: 1, endLine: 1 }; activeTarget.anchor.startLine = Number(e.target.value) || 1; state.dirty = true; focusDiffAnchor(activeTarget.anchor, true); };
+          $("edStEnd").oninput = (e) => { activeTarget.anchor = activeTarget.anchor || { path: state.activeDiffPath, side: "RIGHT", startLine: 1, endLine: 1 }; activeTarget.anchor.endLine = Number(e.target.value) || 1; state.dirty = true; focusDiffAnchor(activeTarget.anchor, false); };
+          $("btnDelStep").onclick = () => {
+            if (isSub) {
+              st.substeps.splice(state.selectedSubIdx, 1);
+              state.selectedSubIdx = -1;
+            } else {
+              ph.steps.splice(state.selectedStepIdx, 1);
+              state.selectedStepIdx = 0;
+              state.selectedSubIdx = -1;
+            }
+            state.dirty = true;
+            renderAll();
+          };
+          if (!isSub && $("btnAddSub")) {
+            $("btnAddSub").onclick = () => {
+              st.substeps = st.substeps || [];
+              st.substeps.push({ id: `sub-${Date.now()}`, title: "新增子步骤", detail: "说明具体子逻辑/校验/兜底细节", anchor: { path: state.activeDiffPath || "file.py", side: "RIGHT", startLine: 1, endLine: 10 } });
+              state.selectedSubIdx = st.substeps.length - 1;
+              state.dirty = true;
+              renderAll();
+            };
+          }
+        }
+        return;
+      }
+
+      if (state.activeTab === "chains") {
+        const item = state.flatNodes[state.selectedNodeIdx];
+        if (!item) { rp.innerHTML = "<div class='card'>无链路节点</div>"; return; }
+        const node = item.node;
+        const key = `${state.currentId}::${node.id}`;
+        const fb = state.feedback.nodes?.[key] || { tags: [], comment: "", verdict: "" };
+        const a0 = node.anchors?.[0];
+
+        rp.innerHTML = `
+          <div class="card">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+              <span class="badge">${esc(node.id)}</span>
+              <div class="row">
+                <button onclick="setNodeVerdict('pass')">1✅</button>
+                <button onclick="setNodeVerdict('minor')" class="amber">2⚠️</button>
+                <button onclick="setNodeVerdict('reject')" class="pink">3❌</button>
+              </div>
+            </div>
+            <div class="field"><label>节点标题</label><input id="edNTitle" type="text" style="width:100%" value="${esc(node.title)}" /></div>
+            <div class="field"><label>摘要</label><textarea id="edNSum" rows="2">${esc(node.summary || "")}</textarea></div>
+            <div class="field"><label>为什么要做（痛点 / 约束 / 不做会出什么问题）</label><textarea id="edNWhy" rows="2">${esc(node.why || "")}</textarea></div>
+            <div class="field"><label>做这个的意义（建立什么不变量 / 价值）</label><textarea id="edNSig" rows="2">${esc(node.significance || "")}</textarea></div>
+          </div>
+          <div class="card">
+            <h3>★ 行内批注（同步渲染在中间代码 Diff 中）</h3>
+            <div id="notesBox"></div>
+            ${a0 ? `<button id="btnAddNote" style="margin-top:4px;">+ 添加批注（也可直接点中间行号）</button>` : ""}
+          </div>
+          <div class="card">
+            <h3>↗ 跨函数跳转声明（calls）</h3>
+            <div id="callsBox"></div>
+            ${a0 ? `<button id="btnAddCall" style="margin-top:4px;">+ 添加函数跳转</button>` : ""}
+          </div>
+          <div class="card">
+            <h3>💬 审核标签与整改意见（自动写 review_feedback.md）</h3>
+            <div class="row" id="tagsBox" style="margin-bottom:8px;"></div>
+            <textarea id="edFbCmt" rows="2" placeholder="输入整改要求...">${esc(fb.comment || "")}</textarea>
+          </div>
+        `;
+        $("edNTitle").oninput = (e) => { node.title = e.target.value; state.dirty = true; renderLeftPane(); };
+        $("edNSum").oninput = (e) => { node.summary = e.target.value; state.dirty = true; };
+        $("edNWhy").oninput = (e) => { node.why = e.target.value || undefined; state.dirty = true; };
+        $("edNSig").oninput = (e) => { node.significance = e.target.value || undefined; state.dirty = true; };
+
+        if (a0) {
+          a0.notes = a0.notes || [];
+          const nb = $("notesBox");
+          a0.notes.forEach((n, i) => {
+            const r = document.createElement("div");
+            r.className = "sub-row";
+            r.innerHTML = `<input type="number" value="${n.line}" /><input type="text" value="${esc(n.text)}" /><button class="pink">删</button>`;
+            const [li, ti, db] = r.children;
+            li.oninput = (e) => { n.line = Number(e.target.value) || a0.startLine; state.dirty = true; renderDiffPane(false); };
+            ti.oninput = (e) => { n.text = e.target.value; state.dirty = true; renderDiffPane(false); };
+            db.onclick = () => { a0.notes.splice(i, 1); state.dirty = true; renderAll(); };
+            nb.appendChild(r);
+          });
+          $("btnAddNote").onclick = () => { a0.notes.push({ line: a0.startLine, text: "说明此处关键约束" }); state.dirty = true; renderAll(); };
+
+          a0.calls = a0.calls || [];
+          const cb = $("callsBox");
+          a0.calls.forEach((c, i) => {
+            const ta = c.targetAnchor || {};
+            const r = document.createElement("div");
+            r.className = "call-row";
+            r.innerHTML = `<input type="text" value="${esc(c.name || "")}" placeholder="符号" /><input type="text" value="${esc(c.outcome || c.boundary || "")}" placeholder="说明" /><input type="text" value="${esc(ta.path || "")}" placeholder="目标文件" /><input type="number" value="${ta.startLine || 1}" /><button class="pink">删</button>`;
+            const [ni, oi, pi, li, db] = r.children;
+            ni.oninput = (e) => { c.name = e.target.value; state.dirty = true; };
+            oi.oninput = (e) => { c.outcome = e.target.value; state.dirty = true; };
+            pi.oninput = (e) => { c.targetAnchor = c.targetAnchor || { path: "", side: "RIGHT", startLine: 1, endLine: 1 }; c.targetAnchor.path = e.target.value; state.dirty = true; };
+            li.oninput = (e) => { const v = Number(e.target.value) || 1; c.targetAnchor = c.targetAnchor || { path: "", side: "RIGHT", startLine: v, endLine: v }; c.targetAnchor.startLine = v; c.targetAnchor.endLine = Math.max(v, c.targetAnchor.endLine || v); state.dirty = true; };
+            db.onclick = () => { a0.calls.splice(i, 1); state.dirty = true; renderAll(); };
+            cb.appendChild(r);
+          });
+          $("btnAddCall").onclick = () => { a0.calls.push({ name: "fn", line: a0.startLine, outcome: "说明跳转目的", targetAnchor: { path: a0.path, side: "RIGHT", startLine: a0.startLine, endLine: a0.endLine } }); state.dirty = true; renderAll(); };
+        }
+
+        const tb = $("tagsBox");
+        QUICK_TAGS.forEach((tag) => {
+          const chip = document.createElement("span");
+          chip.className = `tag-chip ${(fb.tags || []).includes(tag) ? "on" : ""}`;
+          chip.textContent = tag;
+          chip.onclick = () => {
+            const cur = state.feedback.nodes[key] || { tags: [], comment: "", title: node.title };
+            cur.tags = (cur.tags || []).includes(tag) ? cur.tags.filter(t => t !== tag) : [...(cur.tags || []), tag];
+            state.feedback.nodes[key] = cur;
+            void persistFeedback();
+            renderRightPane();
+          };
+          tb.appendChild(chip);
+        });
+        $("edFbCmt").oninput = (e) => {
+          const cur = state.feedback.nodes[key] || { tags: [], comment: "", title: node.title };
+          cur.comment = e.target.value;
+          state.feedback.nodes[key] = cur;
+          void persistFeedback();
+        };
+        return;
+      }
+
+      if (state.activeTab === "files") {
+        for (const mod of state.bundle.modules || []) {
+          const card = document.createElement("div");
+          card.className = "card";
+          card.innerHTML = `<h3>${esc(mod.name)} (${mod.files?.length || 0} 文件)</h3>`;
+          for (const f of mod.files || []) {
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;gap:6px;align-items:center;margin-bottom:6px;";
+            const btn = document.createElement("button");
+            btn.className = f.isCore ? "pill-core" : "pill-noncore";
+            btn.textContent = f.isCore ? "★ 核心" : "非核心";
+            btn.onclick = () => { f.isCore = !f.isCore; state.dirty = true; renderAll(); };
+            const inp = document.createElement("input");
+            inp.type = "text";
+            inp.style.flex = "1";
+            inp.value = f.note || "";
+            inp.oninput = (e) => { f.note = e.target.value; state.dirty = true; };
+            row.append(btn, inp);
+            card.appendChild(row);
+          }
+          rp.appendChild(card);
+        }
+        return;
+      }
+
+      if (state.activeTab === "lineage") {
+        const tree = state.atlas?.featureTree || [];
+        const node = tree[state.selectedFeatureIdx] || tree[0];
+        if (!node) {
+          const empty = document.createElement("div");
+          empty.className = "card";
+          empty.innerHTML = `<div class="hint">当前仓库暂无特性树数据</div>`;
+          rp.appendChild(empty);
+          return;
+        }
+        const fDate = (node.featureChangeId || "").slice(0, 10);
+        const fCard = document.createElement("div");
+        fCard.className = "card";
+        fCard.innerHTML = `
+          <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+            <span class="badge">FEATURE${node.pr ? ` !${node.pr}` : ""} · ${esc(state.atlas?.repoName || state.currentRepoKey)}</span>
+            <div class="row">
+              <button class="primary" id="btnSaveAtlasTree">💾 ${state.staticMode ? "复制改树 Prompt" : "保存特性树"}</button>
+              <button id="btnOpenFeatInStudio">看 Diff</button>
+              ${node.prUrl ? `<a href="${esc(node.prUrl)}" target="_blank" rel="noreferrer" style="font-size:11px;color:var(--accent);text-decoration:none;border:1px solid var(--border);padding:4px 8px;border-radius:6px;background:var(--panel-2);">跳 PR ↗</a>` : ""}
+            </div>
+          </div>
+          <h3>${esc(node.title)}</h3>
+          <div class="field"><label>模块分组（可视编辑）</label><input type="text" id="edFeatGroup" style="width:100%;" value="${esc(node.moduleGroup || "")}" /></div>
+          <div class="field"><label>特性功能描述（这个 Feature 做什么）</label><textarea id="edFeatCap" rows="2">${esc(node.capability || "")}</textarea></div>
+        `;
+        fCard.querySelector("#btnSaveAtlasTree").onclick = () => void saveAtlasToDisk();
+        fCard.querySelector("#btnOpenFeatInStudio").onclick = () => {
+          $("bundleSelect").value = node.featureChangeId;
+          selectBundle(node.featureChangeId);
+        };
+        fCard.querySelector("#edFeatGroup").oninput = (e) => {
+          node.moduleGroup = e.target.value;
+          state.atlasDirty = true;
+        };
+        fCard.querySelector("#edFeatCap").oninput = (e) => {
+          node.capability = e.target.value;
+          state.atlasDirty = true;
+        };
+        rp.appendChild(fCard);
+
+        // Attach a PR from the current repo under this Feature visually
+        const existingChildIds = new Set([node.featureChangeId, ...(node.children || []).map((c) => c.changeId)]);
+        const attachable = state.bundles.filter((b) => !existingChildIds.has(b.id));
+        const attachCard = document.createElement("div");
+        attachCard.className = "card";
+        attachCard.innerHTML = `
+          <h3>➕ 挂载本仓 PR 到此 Feature 下</h3>
+          <div class="row" style="margin-bottom:6px;">
+            <select id="attachPrSel" style="flex:1;min-width:160px;">
+              ${attachable.map((b) => `<option value="${esc(b.id)}">${esc(b.id)}${b.pr ? ` (!${b.pr})` : ""} · ${esc(b.title.slice(0, 32))}</option>`).join("")}
+            </select>
+            <select id="attachKindSel" style="width:96px;">
+              <option value="bugfix">BUGFIX</option>
+              <option value="refactor">REFACTOR</option>
+              <option value="perf">PERF</option>
+              <option value="feature">演进</option>
+            </select>
+          </div>
+          <div id="attachDateWarn" class="hint" style="color:var(--pink);margin-bottom:5px;display:none;"></div>
+          <div class="field"><textarea id="attachSummaryTa" rows="2" placeholder="用 1 句话写清这个 PR 修复了本特性的什么问题或做了什么重构..."></textarea></div>
+          <button id="btnDoAttachChild" class="amber">+ 挂到当前 Feature 下</button>
+        `;
+        const updateAttachWarn = () => {
+          const picked = attachCard.querySelector("#attachPrSel")?.value || "";
+          const warnEl = attachCard.querySelector("#attachDateWarn");
+          if (picked && fDate && picked.slice(0, 10) < fDate) {
+            warnEl.style.display = "block";
+            warnEl.textContent = `⚠️ 注意时间线：所选 PR (${picked.slice(0, 10)}) 早于当前 Feature (${fDate})，请确认是否挂错父节点`;
+          } else {
+            warnEl.style.display = "none";
+          }
+        };
+        attachCard.querySelector("#attachPrSel").onchange = updateAttachWarn;
+        updateAttachWarn();
+        attachCard.querySelector("#btnDoAttachChild").onclick = () => {
+          const cid = attachCard.querySelector("#attachPrSel").value;
+          const kind = attachCard.querySelector("#attachKindSel").value;
+          const summary = (attachCard.querySelector("#attachSummaryTa").value || "").trim() || "关联修复/重构";
+          const bInfo = state.bundles.find((b) => b.id === cid);
+          if (!bInfo) return;
+          // Detach from any previous parent first
+          for (const ft of tree) {
+            ft.children = (ft.children || []).filter((c) => c.changeId !== cid);
+          }
+          const newChild = {
+            changeId: cid,
+            kind,
+            title: bInfo.title,
+            fixSummary: summary,
+            prUrl: bInfo.prUrl || undefined,
+            codeHeadSha: bInfo.commit || undefined,
+          };
+          if (bInfo.pr) newChild.pr = /^\d+$/.test(String(bInfo.pr)) ? Number(bInfo.pr) : bInfo.pr;
+          node.children = node.children || [];
+          node.children.push(newChild);
+          state.atlasDirty = true;
+          state.treeChangeLog.push(`将 \`${cid}\` (${kind}) 挂载到父 Feature \`${node.featureChangeId}\` 下，说明：${summary}`);
+          updateCopyPromptBtn();
+          setStatus(`已将 ${cid} 挂载到 ${node.featureChangeId} 下（记得点「保存特性树」或「复制 AI 修订 Prompt」）`);
+          renderAll();
+        };
+        rp.appendChild(attachCard);
+
+        const cCard = document.createElement("div");
+        cCard.className = "card";
+        cCard.innerHTML = `<h3>🌿 挂载在本 Feature 下的 Bugfix / Refactor (${(node.children || []).length})</h3>`;
+        (node.children || []).forEach((ch, chIdx) => {
+          const isBug = ch.kind === "bugfix";
+          const row = document.createElement("div");
+          row.style.cssText = "border:1px solid var(--border);border-radius:7px;padding:9px;margin-bottom:8px;background:var(--panel-2);";
+          const parentOptions = [
+            ...tree.map((ft) => `<option value="${esc(ft.featureChangeId)}" ${ft.featureChangeId === node.featureChangeId ? "selected" : ""}>父特性：${esc(ft.pr ? `!${ft.pr} ` : "")}${esc(ft.title.slice(0, 34))}</option>`),
+            `<option value="__PROMOTE_ROOT__">⬆ 提升为独立 Feature 根节点</option>`,
+          ].join("");
+          row.innerHTML = `
+            <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+              <div class="row">
+                <select class="sel-child-kind" style="width:94px;">
+                  ${["bugfix", "refactor", "perf", "feature"].map((k) => `<option value="${k}" ${ch.kind === k ? "selected" : ""}>${k.toUpperCase()}</option>`).join("")}
+                </select>
+                <span class="hint mono">${ch.pr ? `!${ch.pr}` : esc(ch.changeId.slice(0, 18))}</span>
+              </div>
+              <div class="row">
+                <button class="btn-load-child">看 Diff</button>
+                ${ch.prUrl ? `<a href="${esc(ch.prUrl)}" target="_blank" rel="noreferrer" style="font-size:11px;color:var(--accent);text-decoration:none;border:1px solid var(--border);padding:3px 7px;border-radius:6px;">跳 PR ↗</a>` : ""}
+                <button class="pink btn-detach-child">移除</button>
+              </div>
+            </div>
+            <div style="font-size:12px;font-weight:600;margin-bottom:6px;">${esc(ch.title)}</div>
+            <div class="field">
+              <label>归属父 Feature（可视化改挂 / 提根）</label>
+              <select class="sel-child-parent" style="width:100%;">${parentOptions}</select>
+            </div>
+            <div class="field" style="margin-bottom:0;">
+              <label style="color:${isBug ? "var(--pink)" : "var(--muted)"};">${isBug ? "修复问题：" : "改进内容："}</label>
+              <textarea class="ta-child-summary" rows="2">${esc(ch.fixSummary || "")}</textarea>
+            </div>
+          `;
+          row.querySelector(".btn-load-child").onclick = () => {
+            $("bundleSelect").value = ch.changeId;
+            selectBundle(ch.changeId);
+          };
+          row.querySelector(".sel-child-kind").onchange = (e) => {
+            ch.kind = e.target.value;
+            state.atlasDirty = true;
+            state.treeChangeLog.push(`修改 \`${ch.changeId}\` 类型为 \`${ch.kind}\``);
+            updateCopyPromptBtn();
+          };
+          row.querySelector(".ta-child-summary").oninput = (e) => {
+            ch.fixSummary = e.target.value;
+            state.atlasDirty = true;
+          };
+          row.querySelector(".btn-detach-child").onclick = () => {
+            node.children.splice(chIdx, 1);
+            state.atlasDirty = true;
+            state.treeChangeLog.push(`将 \`${ch.changeId}\` 从父 Feature \`${node.featureChangeId}\` 移除挂载`);
+            updateCopyPromptBtn();
+            setStatus(`已将 ${ch.changeId} 从当前特性下移除（点「保存特性树」生效）`);
+            renderAll();
+          };
+          row.querySelector(".sel-child-parent").onchange = (e) => {
+            const nextParent = e.target.value;
+            if (nextParent === node.featureChangeId) return;
+            node.children.splice(chIdx, 1);
+            if (nextParent === "__PROMOTE_ROOT__") {
+              tree.push({
+                id: "feat-tree-" + ch.changeId.slice(0, 32),
+                featureChangeId: ch.changeId,
+                pr: ch.pr,
+                title: ch.title,
+                capability: ch.fixSummary || ch.title,
+                moduleGroup: node.moduleGroup || "独立特性",
+                prUrl: ch.prUrl,
+                codeHeadSha: ch.codeHeadSha,
+                children: [],
+              });
+              state.selectedFeatureIdx = tree.length - 1;
+              state.treeChangeLog.push(`将 \`${ch.changeId}\` 从 \`${node.featureChangeId}\` 提升为独立 Feature 根节点`);
+              setStatus(`✅ 已将 ${ch.changeId} 提升为独立 Feature 根节点（点「保存特性树」落盘）`);
+            } else {
+              const targetIdx = tree.findIndex((ft) => ft.featureChangeId === nextParent);
+              if (targetIdx >= 0) {
+                tree[targetIdx].children = tree[targetIdx].children || [];
+                tree[targetIdx].children.push(ch);
+                state.selectedFeatureIdx = targetIdx;
+                state.treeChangeLog.push(`将 \`${ch.changeId}\` 从 \`${node.featureChangeId}\` 改挂到父 Feature \`${nextParent}\``);
+                setStatus(`✅ 已将 ${ch.changeId} 改挂到 ${nextParent} 下（点「保存特性树」落盘）`);
+              }
+            }
+            state.atlasDirty = true;
+            updateCopyPromptBtn();
+            renderAll();
+          };
+          cCard.appendChild(row);
+        });
+        rp.appendChild(cCard);
+        return;
+      }
+
+      // Risks & Findings editor
+      const rCard = document.createElement("div");
+      rCard.className = "card";
+      rCard.innerHTML = `<h3>⚠️ 风险雷达 (${(state.bundle.riskRadar || []).length})</h3>`;
+      (state.bundle.riskRadar || []).forEach((r, i) => {
+        const b = document.createElement("div");
+        b.style.cssText = "border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:8px;";
+        b.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:5px;"><span class="badge">${esc(r.severity)}</span><button class="pink">删</button></div><input type="text" style="width:100%;margin-bottom:5px;" value="${esc(r.title)}" /><textarea rows="2">${esc(r.plainReason || "")}</textarea>`;
+        const [hdr, ti, di] = b.children;
+        hdr.querySelector("button").onclick = () => { state.bundle.riskRadar.splice(i, 1); state.dirty = true; renderAll(); };
+        ti.oninput = (e) => { r.title = e.target.value; state.dirty = true; };
+        di.oninput = (e) => { r.plainReason = e.target.value; state.dirty = true; };
+        rCard.appendChild(b);
+      });
+      rp.appendChild(rCard);
+
+      const fCard = document.createElement("div");
+      fCard.className = "card";
+      fCard.innerHTML = `<h3>🤖 AI 审查结论 (${(state.bundle.reviewFindings || []).length})</h3>`;
+      (state.bundle.reviewFindings || []).forEach((f, i) => {
+        const b = document.createElement("div");
+        b.style.cssText = "border:1px solid var(--border);border-radius:6px;padding:8px;margin-bottom:8px;";
+        b.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:5px;"><span class="badge">${esc(f.lens)} · ${esc(f.severity)}</span><button class="pink">删</button></div><input type="text" style="width:100%;margin-bottom:5px;" value="${esc(f.title)}" /><textarea rows="2">${esc(f.explanation || "")}</textarea>`;
+        const [hdr, ti, di] = b.children;
+        hdr.querySelector("button").onclick = () => { state.bundle.reviewFindings.splice(i, 1); state.dirty = true; renderAll(); };
+        ti.oninput = (e) => { f.title = e.target.value; state.dirty = true; };
+        di.oninput = (e) => { f.explanation = e.target.value; state.dirty = true; };
+        fCard.appendChild(b);
+      });
+      rp.appendChild(fCard);
+    }
+
+    function renderAll() {
+      renderLeftPane();
+      renderDiffPane(false);
+      renderRightPane();
+      wireAutoResize($("rightPane"));
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active-tab"));
+        btn.classList.add("active-tab");
+        state.activeTab = btn.dataset.tab;
+        renderAll();
+      };
+    });
+    $("repoSelect").onchange = (e) => selectRepo(e.target.value);
+    $("bundleSelect").onchange = (e) => selectBundle(e.target.value);
+    $("btnCopyRevisionPrompt").onclick = async () => {
+      const ok = await copyTextSafe(buildAiRevisionPrompt());
+      setStatus(ok ? "✅ 已复制 AI 修订 Prompt！直接发给 AI 修订并推送到 GitHub Pages" : "❌ 复制失败，请检查剪贴板权限");
+    };
+    $("themeSelect").onchange = (e) => {
+      applyStudioTheme(e.target.value, true);
+      setStatus(`已切换界面风格：${e.target.options[e.target.selectedIndex].text}`);
+    };
+    $("diffFileSelect").onchange = (e) => { state.activeDiffPath = e.target.value; state.highlightRange = null; renderDiffPane(false); };
+    if ($("leftFilesHead")) {
+      $("leftFilesHead").onclick = () => {
+        const panel = $("leftFilesPanel");
+        const tog = $("leftFilesToggle");
+        if (!panel) return;
+        const collapsed = panel.classList.toggle("collapsed");
+        if (tog) tog.textContent = collapsed ? "▸" : "▾";
+      };
+    }
+    $("gateSelect").onchange = async (e) => {
+      state.feedback.review_status = state.feedback.review_status || {};
+      state.feedback.review_status[state.currentId] = { status: e.target.value, updated_at: new Date().toLocaleString() };
+      await persistFeedback();
+      setStatus(`已更新审批门禁：${e.target.options[e.target.selectedIndex].text}`);
+    };
+    $("btnSave").onclick = async () => {
+      if (state.staticMode) {
+        const ok = await copyTextSafe(buildAiRevisionPrompt());
+        setStatus(ok ? "📋 GitHub Pages 静态模式：已复制 AI 修订 Prompt，发给 AI 修改后再推送即可！" : "请点击复制 AI 修订 Prompt");
+        return;
+      }
+      if (state.activeTab === "lineage" && state.atlasDirty) {
+        await saveAtlasToDisk();
+        return;
+      }
+      if (!state.bundle) return;
+      const res = await fetch("/api/save-bundle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: state.currentId, bundle: state.bundle })
+      });
+      const data = await res.json();
+      setStatus(data.ok ? `✅ 已备份(${data.backup})并保存 · 刷新 PR 页面即生效` : `❌ 保存失败：${data.error}`);
+    };
+    $("btnDiffLayout").onclick = () => {
+      state.diffLayout = state.diffLayout === "split" ? "unified" : "split";
+      try { localStorage.setItem("pr-lens-studio:diff-layout", state.diffLayout); } catch {}
+      updateDiffLayoutBtn();
+      renderDiffPane(false);
+    };
+    $("btnPlayWalkthrough").onclick = () => toggleWalkthroughPlay();
+    $("wtBtnToggle").onclick = () => toggleWalkthroughPlay();
+    $("wtBtnPrev").onclick = () => jumpToWalkthroughCue(Math.max(0, (state.wtActiveCueIdx >= 0 ? state.wtActiveCueIdx : 0) - 1), true);
+    $("wtBtnNext").onclick = () => jumpToWalkthroughCue((state.wtActiveCueIdx >= 0 ? state.wtActiveCueIdx : 0) + 1, true);
+    $("wtBtnSpeed").onclick = () => {
+      const speeds = [1.0, 1.15, 1.25, 0.85, 0.9];
+      const next = speeds[(speeds.indexOf(state.wtSpeed) + 1) % speeds.length];
+      state.wtSpeed = next;
+      const audio = $("wtAudio");
+      if (audio) audio.playbackRate = next;
+      $("wtBtnSpeed").textContent = `${next}x`;
+    };
+    function setMobilePane(pane) {
+      document.body.setAttribute("data-mobile-pane", pane);
+      document.querySelectorAll(".mobile-pane-bar .mp-btn[data-mp]").forEach((b) => {
+        b.classList.toggle("active-tab", b.getAttribute("data-mp") === pane);
+      });
+      if (pane === "left") {
+        requestAnimationFrame(() => syncLeftFileListActive());
+      }
+    }
+    setMobilePane("diff");
+    $("btnToggleLeftDrawer").onclick = () => {
+      const opened = document.body.classList.toggle("drawer-left-open");
+      if (opened) requestAnimationFrame(() => syncLeftFileListActive());
+    };
+    document.querySelectorAll(".mobile-pane-bar .mp-btn[data-mp]").forEach((btn) => {
+      btn.onclick = () => setMobilePane(btn.getAttribute("data-mp"));
+    });
+
+    $("wtBtnNextCta").onclick = () => advanceWalkthroughNextScene();
+    $("wtDiagNextCta").onclick = () => advanceWalkthroughNextScene();
+    $("wtBtnDiagram").onclick = () => toggleWalkthroughEditOverlay();
+    $("wtDiagToEditBtn").onclick = () => toggleWalkthroughEditOverlay(true);
+    $("wtBtnStepPause").onclick = () => {
+      state.wtStepPause = !state.wtStepPause;
+      $("wtBtnStepPause").classList.toggle("active-tab", state.wtStepPause);
+      $("wtBtnStepPause").textContent = state.wtStepPause ? "⏸ 逐幕停顿: 开" : "⏩ 逐幕停顿: 关";
+      if (!state.wtStepPause && state.wtWaitingNext) {
+        advanceWalkthroughNextScene();
+      }
+    };
+    $("wtBtnSpotlight").onclick = () => {
+      state.wtSpotlight = !state.wtSpotlight;
+      $("wtBtnSpotlight").classList.toggle("active-tab", state.wtSpotlight);
+      $("wtBtnSpotlight").textContent = state.wtSpotlight ? "🔴 红点激光: 开" : "🔴 红点激光: 关";
+      renderDiffPane(false);
+    };
+    $("wtBtnFollow").onclick = () => {
+      state.wtAutoFollow = !state.wtAutoFollow;
+      $("wtBtnFollow").classList.toggle("active-tab", state.wtAutoFollow);
+      $("wtBtnFollow").textContent = state.wtAutoFollow ? "🎯 自动跳代码: 开" : "🎯 自动跳代码: 关";
+    };
+    $("wtBtnClose").onclick = () => {
+      const audio = $("wtAudio");
+      if (audio) audio.pause();
+      state.wtBarOpen = false;
+      state.wtEditOverlay = false;
+      state.wtManualDiagramId = "";
+      state.wtWaitingNext = false;
+      renderWalkthroughBar();
+      renderDiffPane(false);
+    };
+    (function wireWalkthroughAudio() {
+      const audio = $("wtAudio");
+      if (!audio) return;
+      let rafId = 0;
+      const tickRaf = () => {
+        if (!audio.paused && !audio.ended) {
+          syncWalkthroughByTime(false);
+          rafId = requestAnimationFrame(tickRaf);
+        } else {
+          rafId = 0;
+        }
+      };
+      audio.addEventListener("timeupdate", () => syncWalkthroughByTime(false));
+      audio.addEventListener("seeked", () => syncWalkthroughByTime(true));
+      audio.addEventListener("play", () => {
+        renderWalkthroughBar();
+        if (!rafId) rafId = requestAnimationFrame(tickRaf);
+      });
+      audio.addEventListener("pause", () => {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        renderWalkthroughBar();
+      });
+      audio.addEventListener("ended", () => {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        state.wtWaitingNext = false;
+        renderWalkthroughBar();
+        setStatus("✅ 语音导读播放完毕，可点击进度条任意分段或流程图卡片回听。");
+      });
+    })();
+    $("btnValidate").onclick = async () => {
+      const res = await fetch("/api/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: state.currentId })
+      });
+      const data = await res.json();
+      setStatus(data.ok ? `✅ Schema 校验通过：${data.stdout || "OK"}` : `❌ 校验失败：${data.stderr || data.stdout}`);
+    };
+    window.addEventListener("keydown", (e) => {
+      const tag = e.target?.tagName || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        if (e.key === "Escape" && state.wtBarOpen && state.wtEditOverlay) {
+          e.target.blur();
+          toggleWalkthroughEditOverlay(false);
+        }
+        return;
+      }
+      if (state.wtBarOpen && state.walkthrough && e.code === "Space") {
+        e.preventDefault();
+        if (state.wtWaitingNext) advanceWalkthroughNextScene();
+        else toggleWalkthroughPlay();
+        return;
+      }
+      if (state.wtBarOpen && state.walkthrough && (e.key === "e" || e.key === "E") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        toggleWalkthroughEditOverlay();
+        return;
+      }
+      if (state.activeTab !== "chains") return;
+      if (e.key === "1") setNodeVerdict("pass");
+      else if (e.key === "2") setNodeVerdict("minor");
+      else if (e.key === "3") setNodeVerdict("reject");
+      else if (e.key === "ArrowLeft") { state.selectedNodeIdx = Math.max(0, state.selectedNodeIdx - 1); const a = state.flatNodes[state.selectedNodeIdx]?.node?.anchors?.[0]; if (a) focusDiffAnchor(a, true); renderAll(); }
+      else if (e.key === "ArrowRight") { state.selectedNodeIdx = Math.min(state.flatNodes.length - 1, state.selectedNodeIdx + 1); const a = state.flatNodes[state.selectedNodeIdx]?.node?.anchors?.[0]; if (a) focusDiffAnchor(a, true); renderAll(); }
+    });
+
+    loadBundlesList();
+  </script>
+</body>
+</html>
