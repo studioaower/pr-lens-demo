@@ -4,9 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ascend/MindIE-Motor !1622 · 【feature】增加池化数据迁移特性（故障重配置 & K8s 主动缩容 KV 保留） · PR-Lens 语音导读</title>
+  <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
+  <link rel="stylesheet" href="https://fonts.loli.net/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" />
   <style>
+    :root {
+      --font-sans: "Inter", "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, "Noto Sans SC", "Microsoft YaHei UI", monospace;
+    }
     :root,
     [data-studio-theme="github-dark"] {
+      color-scheme: dark;
       --bg: #0d1117;
       --panel: #161b22;
       --panel-2: #1f242c;
@@ -41,6 +48,7 @@
       --primary-fg: #0d1117;
     }
     [data-studio-theme="github-light"] {
+      color-scheme: light;
       --bg: #ffffff;
       --panel: #f6f8fa;
       --panel-2: #ffffff;
@@ -75,6 +83,7 @@
       --primary-fg: #ffffff;
     }
     [data-studio-theme="gitcode-dark"] {
+      color-scheme: dark;
       --bg: #17171a;
       --panel: #202024;
       --panel-2: #2a2a30;
@@ -109,6 +118,7 @@
       --primary-fg: #111111;
     }
     [data-studio-theme="gitcode-light"] {
+      color-scheme: light;
       --bg: #ffffff;
       --panel: #f7f8fa;
       --panel-2: #ffffff;
@@ -143,6 +153,7 @@
       --primary-fg: #ffffff;
     }
     [data-studio-theme="gitee-light"] {
+      color-scheme: light;
       --bg: #ffffff;
       --panel: #f8fafc;
       --panel-2: #ffffff;
@@ -177,6 +188,7 @@
       --primary-fg: #ffffff;
     }
     [data-studio-theme="gitee-dark"] {
+      color-scheme: dark;
       --bg: #12141a;
       --panel: #1b1f27;
       --panel-2: #232834;
@@ -222,7 +234,10 @@
     *::-webkit-scrollbar-corner { background: transparent; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
       background: var(--bg);
       color: var(--fg);
       height: 100vh;
@@ -239,9 +254,19 @@
       background: var(--panel);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
     }
-    .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 13.5px; }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .brand > span:first-child { white-space: nowrap; flex-shrink: 0; }
     .badge {
       font-size: 10.5px;
       padding: 2px 7px;
@@ -249,9 +274,11 @@
       background: var(--accent-soft);
       color: var(--accent);
       border: 1px solid var(--border);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .toolbar { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; flex-shrink: 0; }
     select, input[type="text"], input[type="number"], textarea {
       background: var(--panel-2);
       color: var(--fg);
@@ -271,6 +298,7 @@
       padding: 5px 10px;
       font-size: 11.5px;
       font-weight: 600;
+      font-family: inherit;
       transition: opacity 0.12s, border-color 0.12s;
     }
     button:hover { opacity: 0.9; border-color: var(--accent); }
@@ -301,7 +329,7 @@
       white-space: nowrap;
     }
     .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .mono { font-family: var(--font-mono); }
 
     /* Fluid Responsive 3-Pane IDE Layout: Desktop (3-pane) -> Half-Screen/Tablet (2-pane + drawer) -> Mobile (<860px 1-pane) */
     html, body { max-width: 100vw; overflow-x: hidden; }
@@ -428,7 +456,7 @@
     .lf-name {
       flex: 1;
       min-width: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
       font-size: 11.5px;
       font-weight: 600;
       color: var(--fg);
@@ -449,7 +477,7 @@
     }
     .lf-item.active .lf-now { display: inline-block; }
     .lf-stats {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
       font-size: 10px;
       flex-shrink: 0;
       display: inline-flex;
@@ -458,7 +486,7 @@
     .lf-add { color: var(--add-fg); }
     .lf-del { color: var(--del-fg); }
     .lf-dir {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
       font-size: 9.5px;
       color: var(--muted);
       padding-left: 12px;
@@ -518,15 +546,15 @@
       body.drawer-left-open .left-pane { transform: translateX(0); }
     }
     @media (max-width: 859px) {
-      header { padding: 7px 10px; gap: 5px; }
+      header { padding: 7px 10px; gap: 5px; flex-wrap: wrap; }
       #studioVersionBadge { display: none; }
-      .brand { width: 100%; gap: 5px; flex-wrap: wrap; }
+      .brand { width: 100%; gap: 5px; flex-wrap: wrap; flex: 0 0 auto; overflow: visible; }
       .brand > span:first-child { font-size: 13px; white-space: nowrap; }
       .brand > select { max-width: 100% !important; flex: 1 1 44%; min-width: 0; font-size: 11px; padding: 3px 6px; }
       #themeSelect { flex: 0 0 auto !important; min-width: 96px; }
       #showcaseTitleBadge { display: none !important; }
       #gitcodePrLink { font-size: 11px !important; padding: 3px 9px !important; }
-      .toolbar { width: 100%; justify-content: flex-start; gap: 4px; }
+      .toolbar { width: 100%; justify-content: flex-start; gap: 4px; flex-wrap: wrap; }
       .toolbar > select { max-width: 100% !important; flex: 1 1 140px; min-width: 0; font-size: 11px; padding: 3px 6px; }
       .toolbar > button { padding: 4px 7px; font-size: 11px; }
       .tabs-bar { padding: 5px 8px; }
@@ -560,7 +588,7 @@
       flex: 1;
       min-height: 0;
       overflow: auto;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
       font-size: 12px;
       line-height: 1.5;
     }
@@ -671,7 +699,7 @@
     tr.block-header-row td {
       background: transparent;
       color: var(--pl-hdr, var(--amber));
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      font-family: var(--font-sans);
       font-size: 11px;
       font-weight: 700;
       padding: 6px 10px 2px 10px;
@@ -680,7 +708,7 @@
     tr.note-inline-row td {
       background: var(--note-bg);
       color: var(--note-fg);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
+      font-family: var(--font-sans);
       font-size: 11.5px;
       font-weight: 600;
       padding: 3px 12px 4px 104px;
@@ -750,7 +778,7 @@
     .pill-core { background: rgba(255, 140, 55, 0.2); color: var(--accent); border: 1px solid rgba(255, 140, 55, 0.5); }
     .pill-noncore { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
     .hint { font-size: 11px; color: var(--muted); }
-    .kbd { font-size: 10px; font-family: ui-monospace, Menlo, monospace; padding: 1px 4px; border-radius: 4px; border: 1px solid var(--border); background: var(--panel-2); color: var(--fg); }
+    .kbd { font-size: 10px; font-family: var(--font-mono); padding: 1px 4px; border-radius: 4px; border: 1px solid var(--border); background: var(--panel-2); color: var(--fg); }
 
     /* Synced Audio Walkthrough + Subtitles Bar (Demo) */
     button.wt-play-trigger {
@@ -787,7 +815,7 @@
       align-items: center;
       gap: 5px;
       font-size: 11.5px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
       padding: 2px 8px;
       border-radius: 6px;
       background: var(--accent-soft);
@@ -865,7 +893,7 @@
     }
     .wt-time {
       font-size: 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: var(--font-mono);
       color: var(--muted);
       white-space: nowrap;
       min-width: 82px;
@@ -1003,6 +1031,28 @@
       max-width: 100%;
       max-height: 100%;
       display: block;
+      font-family: var(--font-sans);
+    }
+    .wt-diag-svg-box svg text,
+    .wt-diag-svg-box svg tspan {
+      font-family: var(--font-sans);
+    }
+    @media (max-width: 1440px) and (min-width: 860px) {
+      .diff-topbar .hint { display: none; }
+      #diffRangeBadge { display: none; }
+    }
+    @media (max-height: 760px) and (min-width: 860px) {
+      header { padding: 6px 12px; }
+      .tabs-bar { padding: 5px 12px; }
+      .left-files-list { max-height: 152px; }
+      .diff-topbar { padding: 5px 9px; }
+      .wt-bar { padding: 6px 10px; gap: 4px; }
+      .wt-subtitle-row { padding: 5px 9px; }
+      .wt-subtitle-text { font-size: 12.5px; line-height: 1.42; }
+      .wt-diagram-stage { padding: 8px 12px; gap: 6px; }
+      .wt-diag-head { flex-wrap: nowrap; }
+      .wt-diag-title { font-size: 13.5px; }
+      .wt-diag-caption { padding: 6px 10px; font-size: 11.5px; }
     }
     @keyframes wtEdgeFlow {
       from { stroke-dashoffset: 28; }
@@ -1128,8 +1178,8 @@
         <option value="gitee-dark">Gitee 深色</option>
       </select>
       <a id="backToSourceLink" href="#" target="_blank" rel="noreferrer" style="display:none;font-size:11.5px;color:var(--accent);text-decoration:none;border:1px solid var(--border);padding:4px 9px;border-radius:7px;background:var(--panel-2);">← 返回原网页 ↗</a>
-      <span id="showcaseTitleBadge" style="display:none;font-size:12.5px;font-weight:700;color:var(--fg);max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
-      <a id="gitcodePrLink" href="#" target="_blank" rel="noreferrer" style="display:none;font-size:11.5px;font-weight:700;color:#ffffff;text-decoration:none;background:linear-gradient(135deg,#fc5531,#e11d48);padding:4px 11px;border-radius:7px;white-space:nowrap;box-shadow:0 2px 8px rgba(252,85,49,0.28);">🔗 查看 GitCode 原 PR ↗</a>
+      <span id="showcaseTitleBadge" style="display:none;font-size:12.5px;font-weight:700;color:var(--fg);flex:0 1 360px;min-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
+      <a id="gitcodePrLink" href="#" target="_blank" rel="noreferrer" style="display:none;flex-shrink:0;font-size:11.5px;font-weight:700;color:#ffffff;text-decoration:none;background:linear-gradient(135deg,#fc5531,#e11d48);padding:4px 11px;border-radius:7px;white-space:nowrap;box-shadow:0 2px 8px rgba(252,85,49,0.28);">🔗 查看 GitCode 原 PR ↗</a>
     </div>
     <div class="toolbar">
       <select id="gateSelect" title="审批门禁状态（AI 协作铁律）">
@@ -2129,9 +2179,9 @@
           <g class="wt-diag-node ${stCls}" data-jump-cue="${n.jumpCueIdx ?? 0}">
             <rect class="wt-node-card" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="${pal.fill}" stroke="${pal.stroke}" stroke-width="${isAct ? 3 : 1.6}" />
             <rect x="${n.x + 12}" y="${n.y + 9}" width="${Math.min(n.w - 36, 168)}" height="19" rx="6" fill="${pal.badgeBg}" />
-            <text x="${n.x + 20}" y="${n.y + 22}" font-size="10.5" font-weight="800" fill="${pal.badgeFg}">${esc(n.badge || "")}</text>
+            <text x="${n.x + 20}" y="${n.y + 22}" font-size="10.5" font-weight="700" fill="${pal.badgeFg}">${esc(n.badge || "")}</text>
             ${pulseDot}
-            <text x="${n.x + 14}" y="${n.y + 44}" font-size="13" font-weight="800" fill="var(--fg)">${esc(n.title || "")}</text>
+            <text x="${n.x + 14}" y="${n.y + 44}" font-size="13" font-weight="700" fill="var(--fg)">${esc(n.title || "")}</text>
             ${subTspans ? `<text x="${n.x + 14}" y="${n.y + 62}" font-size="10.8" fill="var(--muted)">${subTspans}</text>` : ""}
           </g>
         `;
