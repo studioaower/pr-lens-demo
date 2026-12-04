@@ -3549,7 +3549,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 0
+      }
     },
     {
       "id": "cue-02",
@@ -3645,7 +3649,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 0
+      }
     },
     {
       "id": "cue-03",
@@ -3728,7 +3736,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 0
+      }
     },
     {
       "id": "cue-04",
@@ -3814,7 +3826,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 0
+      }
     },
     {
       "id": "cue-05",
@@ -3902,7 +3918,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 1
+      }
     },
     {
       "id": "cue-06",
@@ -3995,7 +4015,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 2
+      }
     },
     {
       "id": "cue-07",
@@ -4077,7 +4101,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 2
+      }
     },
     {
       "id": "cue-08",
@@ -4163,7 +4191,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 2
+      }
     },
     {
       "id": "cue-09",
@@ -4247,7 +4279,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 2,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 2
+      }
     },
     {
       "id": "cue-10",
@@ -4335,7 +4371,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 2,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 3
+      }
     },
     {
       "id": "cue-11",
@@ -4428,7 +4468,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 2,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 3
+      }
     },
     {
       "id": "cue-12",
@@ -4543,7 +4587,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 3
+      }
     },
     {
       "id": "cue-13",
@@ -4634,7 +4682,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 4
+      }
     },
     {
       "id": "cue-14",
@@ -4718,7 +4770,11 @@
       "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 4
+      }
     },
     {
       "id": "cue-15",
@@ -4807,7 +4863,11 @@
       "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 4
+      }
     },
     {
       "id": "cue-16",
@@ -4889,7 +4949,11 @@
       "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      }
     },
     {
       "id": "cue-17",
@@ -4979,7 +5043,11 @@
       "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      }
     },
     {
       "id": "cue-18",
@@ -5072,7 +5140,11 @@
       "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 6
+      }
     },
     {
       "id": "cue-19",
@@ -5189,7 +5261,11 @@
       "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      }
     },
     {
       "id": "cue-20",
@@ -5271,7 +5347,11 @@
       "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      }
     },
     {
       "id": "cue-21",
@@ -5363,7 +5443,11 @@
       "tab": "outline",
       "phaseIdx": 2,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 6
+      }
     },
     {
       "id": "cue-22",
@@ -5458,7 +5542,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 6
+      }
     },
     {
       "id": "cue-23",
@@ -5577,7 +5665,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 8
+      }
     },
     {
       "id": "cue-24",
@@ -5695,7 +5787,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 7
+      }
     },
     {
       "id": "cue-25",
@@ -5782,7 +5878,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 8
+      }
     },
     {
       "id": "cue-26",
@@ -5895,7 +5995,11 @@
       "tab": "outline",
       "phaseIdx": 4,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 9
+      }
     },
     {
       "id": "cue-27",
@@ -6010,7 +6114,11 @@
       "tab": "outline",
       "phaseIdx": 3,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 0
+      }
     },
     {
       "id": "cue-28",
@@ -6127,7 +6235,11 @@
       "tab": "outline",
       "phaseIdx": 3,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 3
+      }
     },
     {
       "id": "cue-29",
@@ -6237,7 +6349,11 @@
       "tab": "outline",
       "phaseIdx": 3,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 1
+      }
     },
     {
       "id": "cue-30",
@@ -6358,7 +6474,11 @@
       "tab": "outline",
       "phaseIdx": 3,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 2
+      }
     },
     {
       "id": "cue-31",
@@ -6500,7 +6620,11 @@
       "tab": "outline",
       "phaseIdx": 3,
       "stepIdx": 2,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 4
+      }
     },
     {
       "id": "cue-32",
@@ -6580,7 +6704,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 0
+      }
     },
     {
       "id": "cue-33",
@@ -6666,7 +6794,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 0
+      }
     },
     {
       "id": "cue-34",
@@ -6755,7 +6887,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 0
+      }
     },
     {
       "id": "cue-35",
@@ -6869,7 +7005,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 2,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 1
+      }
     },
     {
       "id": "cue-36",
@@ -6954,7 +7094,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 2
+      }
     },
     {
       "id": "cue-37",
@@ -7045,7 +7189,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 3
+      }
     },
     {
       "id": "cue-38",
@@ -7136,7 +7284,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 10
+      }
     },
     {
       "id": "cue-39",
@@ -7228,7 +7380,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 10
+      }
     },
     {
       "id": "cue-40",
@@ -7316,7 +7472,11 @@
       "tab": "outline",
       "phaseIdx": 0,
       "stepIdx": 2,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 5
+      }
     },
     {
       "id": "cue-41",
@@ -7400,7 +7560,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 3
+      }
     },
     {
       "id": "cue-42",
@@ -7487,7 +7651,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 3
+      }
     },
     {
       "id": "cue-43",
@@ -7578,7 +7746,11 @@
       "tab": "outline",
       "phaseIdx": 1,
       "stepIdx": 1,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 6
+      }
     },
     {
       "id": "cue-44",
@@ -7694,7 +7866,11 @@
       "tab": "outline",
       "phaseIdx": 4,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 9
+      }
     },
     {
       "id": "cue-45",
@@ -7783,7 +7959,239 @@
       "tab": "outline",
       "phaseIdx": 4,
       "stepIdx": 0,
-      "nodeId": null
+      "nodeId": null,
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 9
+      }
     }
-  ]
+  ],
+  "sequenceDiagrams": {
+    "seq_route1": {
+      "title": "路线一：主动缩容全链路时序",
+      "shortTitle": "路线一·缩容",
+      "actors": [
+        {
+          "id": "prestop",
+          "label": "preStop",
+          "color": "blue",
+          "desc": "K8s 缩容前触发的容器退出脚本"
+        },
+        {
+          "id": "nm",
+          "label": "NodeManager",
+          "color": "emerald",
+          "desc": "每台机器上的本地管家进程"
+        },
+        {
+          "id": "ctrl",
+          "label": "Controller",
+          "color": "amber",
+          "desc": "掌握全局视角的集群总调度"
+        },
+        {
+          "id": "k8s",
+          "label": "K8s API",
+          "color": "purple",
+          "desc": "查询缩容留存 Pod 集合"
+        },
+        {
+          "id": "mc",
+          "label": "Memcache",
+          "color": "teal",
+          "desc": "底层独立 KV 缓存存储引擎"
+        }
+      ],
+      "steps": [
+        {
+          "from": "prestop",
+          "to": "nm",
+          "label": "send_pause() 停派新活",
+          "diagId": "fn_prestop_main"
+        },
+        {
+          "from": "prestop",
+          "to": "prestop",
+          "label": "wait_for_engine_drain() 等算完",
+          "diagId": "fn_prestop_main"
+        },
+        {
+          "from": "prestop",
+          "to": "nm",
+          "label": "POST /prepare-exit (UID+30s)",
+          "diagId": "fn_mig_api_prepare"
+        },
+        {
+          "from": "nm",
+          "to": "nm",
+          "label": "验 UID(409) · to_thread · 查账本",
+          "diagId": "fn_mig_prepare_local"
+        },
+        {
+          "from": "nm",
+          "to": "ctrl",
+          "label": "POST /plan-exit 问安全新家",
+          "diagId": "fn_ctrl_api_plan"
+        },
+        {
+          "from": "ctrl",
+          "to": "k8s",
+          "label": "_survivors() 查留存避开待删节点",
+          "diagId": "fn_scale_in_k8s"
+        },
+        {
+          "from": "ctrl",
+          "to": "nm",
+          "label": "返回安全新家 targets 名单",
+          "kind": "return",
+          "diagId": "fn_kv_svc_plan"
+        },
+        {
+          "from": "nm",
+          "to": "mc",
+          "label": "drain_inventory() 盘点+防换壳",
+          "diagId": "fn_mig_inventory"
+        },
+        {
+          "from": "nm",
+          "to": "mc",
+          "label": "POST /drain_jobs 发车 + fsync",
+          "diagId": "fn_mig_submit_drain"
+        },
+        {
+          "from": "nm",
+          "to": "mc",
+          "label": "0.2s 轮询 query (防假成功/取消)",
+          "diagId": "fn_util_drain"
+        },
+        {
+          "from": "nm",
+          "to": "prestop",
+          "label": "返回 200 终态 / 409 未发车",
+          "kind": "return",
+          "diagId": "fn_prestop_wait"
+        }
+      ]
+    },
+    "seq_route2": {
+      "title": "路线二：突发故障并发抢救时序",
+      "shortTitle": "路线二·故障",
+      "actors": [
+        {
+          "id": "rec",
+          "label": "Recovery",
+          "color": "purple",
+          "desc": "故障重构与实例恢复编排"
+        },
+        {
+          "id": "svc",
+          "label": "KVMigrationSvc",
+          "color": "blue",
+          "desc": "总调度并发撤离与停机防误杀"
+        },
+        {
+          "id": "nm",
+          "label": "NodeManager",
+          "color": "emerald",
+          "desc": "节点管家与 /stop 身份门卫"
+        },
+        {
+          "id": "mc",
+          "label": "Memcache",
+          "color": "teal",
+          "desc": "底层独立 KV 缓存存储引擎"
+        }
+      ],
+      "steps": [
+        {
+          "from": "rec",
+          "to": "svc",
+          "label": "挂 before_stop → evacuate_instance()",
+          "diagId": "fn_fault_reconfig"
+        },
+        {
+          "from": "svc",
+          "to": "nm",
+          "label": "线程池并发 + recheck_targets 复核",
+          "diagId": "fn_kv_svc_evac"
+        },
+        {
+          "from": "nm",
+          "to": "mc",
+          "label": "run_directed_drain() 并发抢运 KV",
+          "diagId": "fn_util_drain"
+        },
+        {
+          "from": "svc",
+          "to": "rec",
+          "label": "撤离结束或超时 shutdown(wait=False)",
+          "kind": "return",
+          "diagId": "fn_fault_recovery"
+        },
+        {
+          "from": "rec",
+          "to": "nm",
+          "label": "stop_original_member() 携旧 UID 停机",
+          "diagId": "fn_kv_svc_stop409"
+        },
+        {
+          "from": "nm",
+          "to": "rec",
+          "label": "UID 不符回 409 + 新 UID 防误杀",
+          "kind": "error",
+          "diagId": "fn_mig_api_stop"
+        }
+      ]
+    },
+    "seq_config": {
+      "title": "配置门禁、路由装配与进程接线时序",
+      "shortTitle": "配置与接线",
+      "actors": [
+        {
+          "id": "cfg",
+          "label": "ControllerConfig",
+          "color": "amber",
+          "desc": "默认开关、校验与热重载锁"
+        },
+        {
+          "id": "api",
+          "label": "NodeManager API",
+          "color": "teal",
+          "desc": "按需挂载 /migration 路由"
+        },
+        {
+          "id": "lc",
+          "label": "Memcache Lifecycle",
+          "color": "rose",
+          "desc": "标签分离写入与加锁拉起子进程"
+        }
+      ],
+      "steps": [
+        {
+          "from": "cfg",
+          "to": "cfg",
+          "label": "3项默认配置 + [1,600] 校验 + reload 锁",
+          "diagId": "fn_cfg_controller"
+        },
+        {
+          "from": "cfg",
+          "to": "api",
+          "label": "开关打开 → 挂 /prepare-exit 与 /stop 守卫",
+          "diagId": "fn_cfg_nm_api"
+        },
+        {
+          "from": "api",
+          "to": "lc",
+          "label": "_prepare_drain_label() 分离写 node_label",
+          "diagId": "fn_cfg_lifecycle"
+        },
+        {
+          "from": "lc",
+          "to": "lc",
+          "label": "抢 submission_guard 锁拉起 LocalService",
+          "diagId": "fn_cfg_lifecycle"
+        }
+      ]
+    }
+  }
 }

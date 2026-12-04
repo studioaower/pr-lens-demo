@@ -1612,6 +1612,117 @@
       color: #cbd5e1;
       margin-left: 2px;
     }
+    .wt-seq-panel {
+      display: none;
+      flex-direction: column;
+      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .wt-seq-panel.show { display: flex; }
+    .wt-seq-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 9px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+    .wt-seq-title {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .wt-seq-head-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .wt-seq-tab {
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.12s ease;
+    }
+    .wt-seq-tab:hover { border-color: var(--accent); color: var(--fg); }
+    .wt-seq-tab.on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .wt-seq-fold {
+      font-size: 11px;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .wt-seq-fold:hover { color: var(--fg); border-color: var(--accent); }
+    .wt-seq-actors {
+      display: grid;
+      padding: 5px 10px 4px 26px;
+      gap: 4px;
+      background: var(--panel);
+      border-bottom: 1px dashed var(--border);
+      flex-shrink: 0;
+    }
+    .wt-seq-actor {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 4px;
+      border-radius: 6px;
+      border: 1px solid var(--seq-col, var(--border));
+      background: color-mix(in srgb, var(--seq-col, #64748b) 13%, var(--panel));
+      color: var(--fg);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wt-seq-body {
+      height: clamp(138px, 23vh, 215px);
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--panel);
+      position: relative;
+      scroll-behavior: smooth;
+    }
+    .wt-seq-panel.collapsed .wt-seq-actors,
+    .wt-seq-panel.collapsed .wt-seq-body {
+      display: none;
+    }
+    .wt-seq-body svg {
+      width: 100%;
+      display: block;
+      font-family: var(--font-sans);
+    }
+    .wt-seq-step { cursor: pointer; }
+    .wt-seq-step:hover .wt-seq-row-bg { fill: var(--accent-soft); opacity: 0.55; }
+    .wt-seq-resizer {
+      display: none;
+      margin: -3px 0;
+    }
+    .wt-seq-resizer.show { display: block; }
+    @media (max-height: 760px) and (min-width: 860px) {
+      .wt-seq-body { height: 122px; }
+    }
     .wt-callchain-bar {
       display: none;
       flex-direction: column;
@@ -1996,6 +2107,18 @@
           <button id="wtDiagToEditBtn" class="amber" title="看不懂或想改文案？按快捷键 E 隐藏动画、暂停播放并弹出修改框">✏️ 没看懂/提修改 (E)</button>
         </div>
         <div class="wt-diag-level-tabs" id="wtDiagLevelTabs"></div>
+        <div class="wt-seq-panel" id="wtSeqPanel">
+          <div class="wt-seq-head">
+            <span class="wt-seq-title" id="wtSeqTitle">⏱️ 跨角色实时时序图</span>
+            <span class="wt-seq-head-right">
+              <span id="wtSeqTabs" style="display:inline-flex;gap:3px;align-items:center;"></span>
+              <button type="button" class="wt-seq-fold" id="wtSeqFoldBtn" title="折叠或展开时序图">▾</button>
+            </span>
+          </div>
+          <div class="wt-seq-actors" id="wtSeqActors"></div>
+          <div class="wt-seq-body" id="wtSeqBody"></div>
+        </div>
+        <div class="split-handle-h wt-seq-resizer" id="resizerRightSeq" title="上下拖拽调整时序图与流程图高度比例 · 双击恢复默认"></div>
         <div class="wt-callchain-bar" id="wtCallChainBar"></div>
         <div class="wt-diag-svg-box" id="wtDiagSvgBox"></div>
         <div class="wt-diag-caption">
@@ -3090,7 +3213,7 @@
       const dStep = (!state.wtManualDiagramId || state.wtManualDiagramId === (getActiveDiagramStep(curCue)?.diagramId || curCue?.diagramId))
         ? getActiveDiagramStep(curCue)
         : null;
-      const diagRenderKey = `${activeDiagId}|${state.wtManualDiagramId}|${state.wtActiveCueIdx}|${state.wtActiveDiagStepIdx}|${state.wtWaitingNext ? 1 : 0}`;
+      const diagRenderKey = `${activeDiagId}|${state.wtManualDiagramId}|${state.wtManualSeqId || ""}|${state.wtSeqCollapsed ? 1 : 0}|${state.wtActiveCueIdx}|${state.wtActiveDiagStepIdx}|${state.wtWaitingNext ? 1 : 0}`;
       if (state.wtLastDiagKey === diagRenderKey) return;
       state.wtLastDiagKey = diagRenderKey;
 
@@ -3204,54 +3327,238 @@
         }
       }
 
-      // Render Root-to-Current Call Chain Strip (early branching near root, clean linear trail deeper!)
+      // Render Live Cross-Role Sequence Diagram (Upper Panel) when available; fallback to Call Chain Strip!
+      const seqMap = state.walkthrough?.sequenceDiagrams || null;
+      const seqKeys = seqMap ? Object.keys(seqMap) : [];
+      const seqPanel = $("wtSeqPanel");
+      const seqResizer = $("resizerRightSeq");
       const ccBar = $("wtCallChainBar");
-      if (ccBar) {
-        const chain = diag.callChain || [];
-        if (chain.length > 0) {
-          ccBar.classList.add("show");
-          ccBar.innerHTML = `<div class="wt-cc-head"><span>🌳 从根到当前函数的调用链</span><span style="font-weight:500;">点击可看上游流程图</span></div>`;
-          const row = document.createElement("div");
-          row.className = "wt-cc-row";
-          chain.forEach((hop, hi) => {
-            if (hi > 0) {
-              const arr = document.createElement("span");
-              arr.className = "wt-cc-arrow";
-              arr.textContent = "→";
-              row.appendChild(arr);
-            }
-            const isCur = hi === chain.length - 1;
-            const makeNodeBtn = (label, diagTarget, cls) => {
-              const b = document.createElement("button");
-              b.type = "button";
-              b.className = `wt-cc-node ${cls}`;
-              b.textContent = label;
-              if (diagTarget && state.walkthrough?.diagrams?.[diagTarget]) {
-                b.title = `查看 ${label} 的流程图（只切右栏，不跳代码）`;
-                b.onclick = () => {
-                  state.wtManualDiagramId = diagTarget;
-                  state.wtLastDiagKey = "";
-                  renderWalkthroughDiagram();
-                };
-              }
-              return b;
+      if (seqPanel && seqKeys.length > 0) {
+        if (ccBar) { ccBar.classList.remove("show"); ccBar.innerHTML = ""; }
+        const liveRef = dStep?.seqRef || curCue?.seqRef || diag?.seqRef || { seqId: seqKeys[0], stepIdx: 0 };
+        const activeSeqId = (state.wtManualSeqId && seqMap[state.wtManualSeqId]) ? state.wtManualSeqId : (seqMap[liveRef.seqId] ? liveRef.seqId : seqKeys[0]);
+        const seq = seqMap[activeSeqId];
+        const isLiveSeq = activeSeqId === liveRef.seqId;
+        const activeStepIdx = isLiveSeq ? Number(liveRef.stepIdx ?? 0) : -1;
+
+        seqPanel.classList.add("show");
+        seqPanel.classList.toggle("collapsed", Boolean(state.wtSeqCollapsed));
+        if (seqResizer) seqResizer.classList.toggle("show", !state.wtSeqCollapsed);
+        $("wtSeqTitle").textContent = `⏱️ ${seq.title || "跨角色实时时序图"}`;
+        const foldBtn = $("wtSeqFoldBtn");
+        if (foldBtn) {
+          foldBtn.textContent = state.wtSeqCollapsed ? "▸" : "▾";
+          foldBtn.onclick = () => {
+            state.wtSeqCollapsed = !state.wtSeqCollapsed;
+            state.wtLastDiagKey = "";
+            renderWalkthroughDiagram();
+          };
+        }
+
+        const seqTabs = $("wtSeqTabs");
+        if (seqTabs) {
+          seqTabs.innerHTML = "";
+          seqKeys.forEach((sk) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `wt-seq-tab ${sk === activeSeqId ? "on" : ""}`;
+            btn.dataset.seqId = sk;
+            btn.textContent = seqMap[sk].shortTitle || sk;
+            btn.title = `${seqMap[sk].title || sk}（只切右栏时序图，不跳代码）`;
+            btn.onclick = () => {
+              state.wtManualSeqId = sk === liveRef.seqId ? "" : sk;
+              state.wtLastDiagKey = "";
+              renderWalkthroughDiagram();
             };
-            if (hop.siblings && hop.siblings.length > 0) {
-              const fork = document.createElement("span");
-              fork.className = "wt-cc-fork";
-              hop.siblings.forEach((sib) => {
-                fork.appendChild(makeNodeBtn(sib.label, sib.diagId || "", "sib"));
-              });
-              fork.appendChild(makeNodeBtn(hop.label, hop.diagId || "", isCur ? "cur" : ""));
-              row.appendChild(fork);
-            } else {
-              row.appendChild(makeNodeBtn(hop.label, hop.diagId || "", isCur ? "cur" : ""));
-            }
+            seqTabs.appendChild(btn);
           });
-          ccBar.appendChild(row);
-        } else {
-          ccBar.classList.remove("show");
-          ccBar.innerHTML = "";
+        }
+
+        const actors = seq.actors || [];
+        const actorsEl = $("wtSeqActors");
+        if (actorsEl) {
+          actorsEl.style.gridTemplateColumns = `repeat(${Math.max(1, actors.length)}, minmax(0, 1fr))`;
+          actorsEl.innerHTML = actors.map((a) => {
+            const pal = DIAG_PALETTE[a.color] || DIAG_PALETTE.blue;
+            return `<div class="wt-seq-actor" style="--seq-col:${pal.stroke};" title="${esc(a.desc || a.label)}">${esc(a.label)}</div>`;
+          }).join("");
+        }
+
+        const seqBody = $("wtSeqBody");
+        if (seqBody && !state.wtSeqCollapsed) {
+          const W = 500;
+          const padL = 26;
+          const padR = 10;
+          const colW = (W - padL - padR) / Math.max(1, actors.length);
+          const colX = (idx) => padL + (idx + 0.5) * colW;
+          const actorIdxMap = new Map(actors.map((a, idx) => [a.id, idx]));
+          const steps = seq.steps || [];
+          const rowH = 34;
+          const padTop = 8;
+          const H = padTop + steps.length * rowH + 10;
+
+          const lifelines = actors.map((a, idx) => {
+            const x = colX(idx).toFixed(1);
+            const pal = DIAG_PALETTE[a.color] || DIAG_PALETTE.blue;
+            return `<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${pal.stroke}" stroke-opacity="0.28" stroke-width="1.5" stroke-dasharray="4 4" />`;
+          }).join("");
+
+          const stepSvg = steps.map((st, si) => {
+            const y = padTop + si * rowH + 22;
+            const rowTop = padTop + si * rowH;
+            const iFrom = actorIdxMap.get(st.from) ?? 0;
+            const iTo = actorIdxMap.get(st.to) ?? iFrom;
+            const x1 = colX(iFrom);
+            const x2 = colX(iTo);
+            const isActive = si === activeStepIdx;
+            const isPast = activeStepIdx >= 0 && si < activeStepIdx;
+            const isErr = st.kind === "error";
+            const isRet = st.kind === "return";
+            const strokeColor = isActive
+              ? (isErr ? "#ef4444" : "#f59e0b")
+              : isPast
+                ? (isErr ? "#ef4444" : "#10b981")
+                : "var(--muted)";
+            const op = isActive ? "1" : (isPast ? "0.82" : "0.34");
+            const markerId = isActive
+              ? (isErr ? "seqArrErr" : "seqArrAct")
+              : isPast
+                ? (isErr ? "seqArrErr" : "seqArrDone")
+                : "seqArrDim";
+            const dashAttr = isActive
+              ? `stroke-dasharray="6 4" style="animation:wtEdgeFlow 0.75s linear infinite;"`
+              : (isRet || isErr ? `stroke-dasharray="4 3"` : "");
+
+            let pathD = "";
+            let lx = 0;
+            let ly = y - 8;
+            if (iFrom === iTo) {
+              const loopW = Math.min(44, colW * 0.42);
+              pathD = `M ${x1.toFixed(1)} ${(y - 8).toFixed(1)} L ${(x1 + loopW).toFixed(1)} ${(y - 8).toFixed(1)} L ${(x1 + loopW).toFixed(1)} ${(y + 6).toFixed(1)} L ${(x1 + 3).toFixed(1)} ${(y + 6).toFixed(1)}`;
+              lx = x1 + loopW + 4;
+              ly = y + 1;
+            } else {
+              const dir = x2 > x1 ? 1 : -1;
+              pathD = `M ${(x1 + dir * 3).toFixed(1)} ${y.toFixed(1)} L ${(x2 - dir * 5).toFixed(1)} ${y.toFixed(1)}`;
+              lx = (x1 + x2) / 2;
+              ly = y - 7;
+            }
+
+            const lbl = st.label || "";
+            const cjkCnt = (lbl.match(/[\u4e00-\u9fff]/g) || []).length;
+            const estW = Math.max(44, Math.min(230, cjkCnt * 10.2 + (lbl.length - cjkCnt) * 5.8 + 14));
+            const anchor = iFrom === iTo ? "start" : "middle";
+            const pillX = iFrom === iTo ? lx - 4 : lx - estW / 2;
+            const actBar = isActive
+              ? `<rect x="${(x2 - 4).toFixed(1)}" y="${(rowTop + 4).toFixed(1)}" width="8" height="${rowH - 8}" rx="3" fill="${strokeColor}" opacity="0.28" stroke="${strokeColor}" stroke-width="1.2" />`
+              : "";
+            const particle = isActive
+              ? `<circle r="3.6" fill="${isErr ? "#ef4444" : "#f59e0b"}"><animateMotion dur="1.15s" repeatCount="indefinite" path="${pathD}" /></circle>`
+              : "";
+
+            return `
+              <g class="wt-seq-step" data-seq-step="${si}" data-switch-diag="${esc(st.diagId || "")}" opacity="${op}">
+                <title>${esc(`${si + 1}. ${st.label}${st.detail ? " — " + st.detail : ""}（点此只切下方函数流程图，不跳代码）`)}</title>
+                <rect class="wt-seq-row-bg" x="2" y="${rowTop}" width="${W - 4}" height="${rowH}" rx="6" fill="${isActive ? "rgba(245,158,11,0.12)" : "transparent"}" />
+                <text x="12" y="${y + 3}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${isActive ? strokeColor : "var(--muted)"}">${si + 1}</text>
+                ${actBar}
+                <path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${isActive ? "2.4" : "1.6"}" ${dashAttr} marker-end="url(#${markerId})" />
+                ${particle}
+                <rect x="${pillX.toFixed(1)}" y="${(ly - 10).toFixed(1)}" width="${estW.toFixed(1)}" height="14" rx="4" fill="var(--panel)" fill-opacity="0.94" stroke="${isActive ? strokeColor : "none"}" stroke-width="0.9" />
+                <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="${anchor}" font-size="9.8" font-weight="${isActive ? "800" : "600"}" fill="${isActive ? strokeColor : "var(--fg)"}">${esc(lbl)}</text>
+              </g>
+            `;
+          }).join("");
+
+          seqBody.innerHTML = `
+            <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMin meet">
+              <defs>
+                <marker id="seqArrDim" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="var(--muted)" />
+                </marker>
+                <marker id="seqArrDone" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#10b981" />
+                </marker>
+                <marker id="seqArrAct" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 9 5 L 0 9 z" fill="#f59e0b" />
+                </marker>
+                <marker id="seqArrErr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                  <path d="M 0 1 L 9 5 L 0 9 z" fill="#ef4444" />
+                </marker>
+              </defs>
+              ${lifelines}
+              ${stepSvg}
+            </svg>
+          `;
+          seqBody.querySelectorAll(".wt-seq-step").forEach((el) => {
+            el.onclick = () => {
+              const sw = el.getAttribute("data-switch-diag");
+              if (sw && state.walkthrough?.diagrams?.[sw]) {
+                state.wtManualDiagramId = sw;
+                state.wtLastDiagKey = "";
+                renderWalkthroughDiagram();
+              }
+            };
+          });
+          if (activeStepIdx >= 0) {
+            const targetRow = seqBody.querySelector(`.wt-seq-step[data-seq-step="${activeStepIdx}"]`);
+            if (targetRow) {
+              const rowTopPx = (padTop + activeStepIdx * rowH) * (seqBody.clientWidth / W);
+              const desiredTop = Math.max(0, rowTopPx - seqBody.clientHeight / 2 + 18);
+              seqBody.scrollTop = desiredTop;
+            }
+          }
+        }
+      } else {
+        if (seqPanel) seqPanel.classList.remove("show");
+        if (seqResizer) seqResizer.classList.remove("show");
+        if (ccBar) {
+          const chain = diag.callChain || [];
+          if (chain.length > 0) {
+            ccBar.classList.add("show");
+            ccBar.innerHTML = `<div class="wt-cc-head"><span>🌳 从根到当前函数的调用链</span><span style="font-weight:500;">点击可看上游流程图</span></div>`;
+            const row = document.createElement("div");
+            row.className = "wt-cc-row";
+            chain.forEach((hop, hi) => {
+              if (hi > 0) {
+                const arr = document.createElement("span");
+                arr.className = "wt-cc-arrow";
+                arr.textContent = "→";
+                row.appendChild(arr);
+              }
+              const isCur = hi === chain.length - 1;
+              const makeNodeBtn = (label, diagTarget, cls) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = `wt-cc-node ${cls}`;
+                b.textContent = label;
+                if (diagTarget && state.walkthrough?.diagrams?.[diagTarget]) {
+                  b.title = `查看 ${label} 的流程图（只切右栏，不跳代码）`;
+                  b.onclick = () => {
+                    state.wtManualDiagramId = diagTarget;
+                    state.wtLastDiagKey = "";
+                    renderWalkthroughDiagram();
+                  };
+                }
+                return b;
+              };
+              if (hop.siblings && hop.siblings.length > 0) {
+                const fork = document.createElement("span");
+                fork.className = "wt-cc-fork";
+                hop.siblings.forEach((sib) => {
+                  fork.appendChild(makeNodeBtn(sib.label || sib, sib.diagId || "", "sib"));
+                });
+                fork.appendChild(makeNodeBtn(hop.label, hop.diagId || "", isCur ? "cur" : ""));
+                row.appendChild(fork);
+              } else {
+                row.appendChild(makeNodeBtn(hop.label, hop.diagId || "", isCur ? "cur" : ""));
+              }
+            });
+            ccBar.appendChild(row);
+          } else {
+            ccBar.classList.remove("show");
+            ccBar.innerHTML = "";
+          }
         }
       }
 
@@ -3384,6 +3691,7 @@
       state.wtActiveDiagStepIdx = dStepIdx;
       if (cueChanged) {
         state.wtManualDiagramId = "";
+        state.wtManualSeqId = "";
         state.wtWaitingNext = false;
       }
       const cue = cues[idx];
@@ -5336,9 +5644,44 @@
       });
     }
 
+    function wireHorizontalSeqResizer(handleEl) {
+      if (!handleEl) return;
+      handleEl.addEventListener("pointerdown", (e) => {
+        const bodyEl = $("wtSeqBody");
+        const stageEl = $("wtDiagramStage");
+        if (!bodyEl || !stageEl) return;
+        e.preventDefault();
+        const startY = e.clientY;
+        const startH = bodyEl.getBoundingClientRect().height;
+        const maxH = Math.max(160, Math.round(stageEl.getBoundingClientRect().height * 0.56));
+        handleEl.classList.add("dragging");
+        document.body.classList.add("is-resizing-row");
+        const onMove = (ev) => {
+          const nextH = Math.max(92, Math.min(maxH, Math.round(startH + (ev.clientY - startY))));
+          bodyEl.style.height = `${nextH}px`;
+        };
+        const onUp = () => {
+          handleEl.classList.remove("dragging");
+          document.body.classList.remove("is-resizing-row");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+      handleEl.addEventListener("dblclick", () => {
+        const bodyEl = $("wtSeqBody");
+        if (bodyEl) bodyEl.style.height = "";
+        setStatus("🔄 已恢复时序图默认高度");
+      });
+    }
+
     wireVerticalResizer($("resizerLeft"), "left");
     wireVerticalResizer($("resizerRight"), "right");
     wireHorizontalFilesResizer($("resizerLeftFiles"));
+    wireHorizontalSeqResizer($("resizerRightSeq"));
     window.addEventListener("resize", () => applySplitLayout());
     applySplitLayout();
     $("gateSelect").onchange = async (e) => {
