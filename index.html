@@ -1161,7 +1161,22 @@
     }
 
     /* Real Physical Red Laser Pointer Dot (ZERO dimming of any other code!) */
-    .diff-scroll { position: relative; }
+    .diff-scroll { position: relative; padding-bottom: 42vh; }
+    .left-files-list { padding-bottom: 96px !important; }
+    .left-nav-scroll { padding-bottom: 120px !important; }
+    .ft-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .ft-icon svg {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
     @keyframes wtRedDotPulse {
       0%, 100% { transform: scale(1); opacity: 0.9; }
       50% { transform: scale(1.75); opacity: 0.15; }
@@ -2975,7 +2990,7 @@
       const btnToggle = $("wtBtnToggle");
       if (btnToggle) {
         btnToggle.classList.toggle("playing", isPlaying);
-        btnToggle.textContent = isPlaying ? "⏸ 暂停" : "▶ 播放";
+        btnToggle.textContent = isPlaying ? "⏸ 暂停" : (state.wtExplorePaused ? "▶ 继续并恢复位置" : "▶ 播放");
       }
 
       const cues = wt.cues || [];
@@ -3262,6 +3277,7 @@
                 `${g.ids.length} 个函数`
               );
               chip.onclick = () => {
+                pauseWalkthroughForExplore("切换右栏文件流程图");
                 state.wtManualDiagramId = g.ids.includes(liveDiagId) ? liveDiagId : g.ids[0];
                 state.wtLastDiagKey = "";
                 renderWalkthroughDiagram();
@@ -3289,6 +3305,7 @@
               }
               chip.title = `${map[k].title || k}（只切右栏流程图，不跳代码）`;
               chip.onclick = () => {
+                pauseWalkthroughForExplore("查看其他函数流程图");
                 state.wtManualDiagramId = k;
                 state.wtLastDiagKey = "";
                 renderWalkthroughDiagram();
@@ -3301,9 +3318,7 @@
               backBtn.className = "wt-lvl-chip back-live";
               backBtn.textContent = "↩ 回到当前讲解";
               backBtn.onclick = () => {
-                state.wtManualDiagramId = "";
-                state.wtLastDiagKey = "";
-                renderWalkthroughDiagram();
+                restoreWalkthroughToLive();
               };
               funcRow.appendChild(backBtn);
             }
@@ -3316,6 +3331,7 @@
               chip.className = `wt-lvl-chip ${k === activeDiagId ? "on" : ""}`;
               chip.textContent = map[k].level || k;
               chip.onclick = () => {
+                pauseWalkthroughForExplore("查看其他流程图");
                 state.wtManualDiagramId = k;
                 state.wtLastDiagKey = "";
                 renderWalkthroughDiagram();
@@ -3366,6 +3382,7 @@
             btn.textContent = seqMap[sk].shortTitle || sk;
             btn.title = `${seqMap[sk].title || sk}（只切右栏时序图，不跳代码）`;
             btn.onclick = () => {
+              pauseWalkthroughForExplore("切换时序图路线");
               state.wtManualSeqId = sk === liveRef.seqId ? "" : sk;
               state.wtLastDiagKey = "";
               renderWalkthroughDiagram();
@@ -3494,6 +3511,7 @@
             el.onclick = () => {
               const sw = el.getAttribute("data-switch-diag");
               if (sw && state.walkthrough?.diagrams?.[sw]) {
+                pauseWalkthroughForExplore("查看时序步骤流程图");
                 state.wtManualDiagramId = sw;
                 state.wtLastDiagKey = "";
                 renderWalkthroughDiagram();
@@ -3665,6 +3683,7 @@
         el.onclick = () => {
           const sw = el.getAttribute("data-switch-diag");
           if (sw && state.walkthrough?.diagrams?.[sw]) {
+            pauseWalkthroughForExplore("查看关联函数流程图");
             state.wtManualDiagramId = sw;
             state.wtLastDiagKey = "";
             renderWalkthroughDiagram();
@@ -3674,11 +3693,94 @@
           if (jRaw !== null && jRaw !== "") {
             const jIdx = Number(jRaw);
             state.wtManualDiagramId = "";
+            state.wtManualSeqId = "";
+            state.wtExplorePaused = false;
             state.wtLastDiagKey = "";
             jumpToWalkthroughCue(jIdx, true);
           }
         };
       });
+    }
+
+    function pauseWalkthroughForExplore(reason = "") {
+      if (!state.walkthrough || !state.wtBarOpen) return;
+      const audio = $("wtAudio");
+      const wasPlaying = Boolean(audio && !audio.paused && !audio.ended);
+      if (wasPlaying) {
+        audio.pause();
+      }
+      state.wtExplorePaused = true;
+      if (wasPlaying) {
+        setStatus(`⏸ 已暂停导读（${reason || "自由浏览中"} · 点「▶ 继续并恢复位置」或按 Space 立刻回到讲解位置）`);
+      }
+      renderWalkthroughBar();
+    }
+
+    function restoreWalkthroughToLive() {
+      const cues = state.walkthrough?.cues || [];
+      if (!cues.length) return;
+      const audio = $("wtAudio");
+      state.wtManualDiagramId = "";
+      state.wtManualSeqId = "";
+      state.wtEditOverlay = false;
+      state.wtExplorePaused = false;
+      state.wtWaitingNext = false;
+      state.wtAutoFollow = true;
+      if ($("wtBtnFollow")) {
+        $("wtBtnFollow").classList.add("active-tab");
+        $("wtBtnFollow").textContent = "🎯 自动跳代码: 开";
+      }
+      state.wtLastDiagKey = "";
+      state.wtLastBoxKey = "";
+      const curT = Number(audio?.currentTime || 0);
+      const timeIdx = findCueIndexForTime(curT);
+      const rawIdx =
+        state.wtPendingSeek && typeof state.wtPendingSeek.idx === "number"
+          ? state.wtPendingSeek.idx
+          : (state.wtActiveCueIdx > 0 && curT < 0.05)
+            ? state.wtActiveCueIdx
+            : (state.wtActiveCueIdx >= 0 ? timeIdx : 0);
+      const safeIdx = Math.max(0, Math.min(cues.length - 1, rawIdx));
+      const cue = cues[safeIdx];
+      const useT = curT >= (cue.startSec - 0.1) && curT <= (cue.endSec + 0.5) ? curT : (cue.startSec + 0.02);
+      if (audio && Math.abs(curT - useT) > 0.5) {
+        try { audio.currentTime = useT; } catch {}
+      }
+      const ptrIdx = findPointerIndexForTime(cue, useT);
+      const dStepIdx = findDiagramStepIndexForTime(cue, useT);
+      applyWalkthroughCue(safeIdx, true, ptrIdx, dStepIdx);
+    }
+
+    function centerDiffRangeInView(startLine, endLine, instant = false) {
+      const box = $("diffScroll");
+      if (!box) return;
+      const lo = Math.min(Number(startLine || 1), Number(endLine || startLine || 1));
+      const hi = Math.max(Number(startLine || 1), Number(endLine || startLine || 1));
+      let firstEl = null;
+      let lastEl = null;
+      for (let l = lo; l <= hi; l++) {
+        const el = document.getElementById(`diff-ln-${l}`);
+        if (el) {
+          if (!firstEl) firstEl = el;
+          lastEl = el;
+        }
+      }
+      if (!firstEl) return;
+      const boxRect = box.getBoundingClientRect();
+      const r1 = firstEl.getBoundingClientRect();
+      const r2 = (lastEl || firstEl).getBoundingClientRect();
+      const blockH = r2.bottom - r1.top;
+      const rangeTopInScroll = r1.top - boxRect.top + box.scrollTop;
+      const rangeMidInScroll = (r1.top + r2.bottom) / 2 - boxRect.top + box.scrollTop;
+      const targetTop =
+        blockH > box.clientHeight * 0.72
+          ? Math.max(0, Math.round(rangeTopInScroll - box.clientHeight * 0.16))
+          : Math.max(0, Math.round(rangeMidInScroll - box.clientHeight * 0.46));
+      const delta = Math.abs(box.scrollTop - targetTop);
+      if (delta > 6) {
+        const useInstant = instant || delta > box.clientHeight * 0.9;
+        box.scrollTo({ top: targetTop, behavior: useInstant ? "auto" : "smooth" });
+      }
     }
 
     function applyWalkthroughCue(idx, forceFocus = false, ptrIdx = 0, dStepIdx = 0) {
@@ -3696,8 +3798,9 @@
       }
       const cue = cues[idx];
       const ptr = getActiveWalkthroughPointer(cue);
+      const pathDrifted = Boolean(cue.anchor && state.activeDiffPath !== cue.anchor.path);
 
-      if ((cueChanged || ptrChanged || forceFocus) && state.wtAutoFollow && cue.anchor) {
+      if ((cueChanged || ptrChanged || forceFocus || pathDrifted) && state.wtAutoFollow && cue.anchor) {
         const focusAnchor = ptr
           ? {
               ...cue.anchor,
@@ -3707,8 +3810,7 @@
             }
           : { ...cue.anchor, boxTitle: cue.label || "" };
         const sameFileInPlace =
-          !cueChanged &&
-          !forceFocus &&
+          !pathDrifted &&
           state.activeDiffPath === cue.anchor.path &&
           Boolean($("wtDrawBoxWrap")) &&
           Boolean($("wtLaserDot"));
@@ -3736,15 +3838,8 @@
                 if (l === eL) row.setAttribute("data-wt-laser-end", "true");
               }
             }
-            const firstEl = document.getElementById(`diff-ln-${sL}`);
-            if (firstEl) {
-              const bRect = box.getBoundingClientRect();
-              const rRect = firstEl.getBoundingClientRect();
-              if (rRect.top < bRect.top + 48 || rRect.bottom > bRect.bottom - 56) {
-                firstEl.scrollIntoView({ behavior: "smooth", block: "center" });
-              }
-            }
           }
+          centerDiffRangeInView(focusAnchor.startLine, focusAnchor.endLine, false);
           positionRedLaserDot();
         } else {
           focusDiffAnchor(focusAnchor, true);
@@ -3849,6 +3944,15 @@
       const targetSec = Math.max(0, cues[clamped].startSec + 0.02);
       state.wtBarOpen = true;
       state.wtWaitingNext = false;
+      state.wtExplorePaused = false;
+      state.wtManualDiagramId = "";
+      state.wtManualSeqId = "";
+      state.wtEditOverlay = false;
+      state.wtAutoFollow = true;
+      if ($("wtBtnFollow")) {
+        $("wtBtnFollow").classList.add("active-tab");
+        $("wtBtnFollow").textContent = "🎯 自动跳代码: 开";
+      }
       state.wtPendingSeek = { targetSec, idx: clamped, ts: Date.now() };
       try { audio.currentTime = targetSec; } catch {}
       applyWalkthroughCue(clamped, true, 0, 0);
@@ -3877,8 +3981,10 @@
       if (audio.paused || audio.ended) {
         if (audio.ended || state.wtActiveCueIdx < 0) {
           audio.currentTime = 0;
-          applyWalkthroughCue(0, true);
+          state.wtActiveCueIdx = 0;
         }
+        // Always restore center code, red dot, draw-on box, sequence diagram & flowchart to the live state on Play!
+        restoreWalkthroughToLive();
         audio.playbackRate = state.wtSpeed;
         audio.play().catch((err) => {
           setStatus(`⚠️ 浏览器阻止自动播放，请再点一次「▶ 播放」(${err?.message || ""})`);
@@ -4295,15 +4401,12 @@
       });
 
       state.wtLastBoxKey = "";
-      positionRedLaserDot();
-
       if (shouldScroll && hl) {
-        const targetLn = wtLaser ? wtLaser.first : hl.startLine;
-        const focusEl = document.getElementById(`diff-ln-${targetLn}`);
-        if (focusEl) {
-          focusEl.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
+        const sL = wtLaser ? Math.min(wtLaser.first, hl.startLine) : hl.startLine;
+        const eL = wtLaser ? Math.max(wtLaser.last, hl.endLine || hl.startLine) : (hl.endLine || hl.startLine);
+        centerDiffRangeInView(sL, eL, true);
       }
+      positionRedLaserDot();
     }
 
     function positionAnimatedCodeBox(cue, ptr) {
@@ -4425,6 +4528,16 @@
       dot.style.top = `${Math.round(top)}px`;
       dot.style.left = `${Math.round(left)}px`;
       dot.classList.add("visible");
+      // Keep the gliding red dot comfortably centered while playing (never falls off bottom!)
+      if (audio && !audio.paused && state.wtAutoFollow) {
+        const relY = cellRect.top - boxRect.top;
+        if (relY < boxRect.height * 0.16 || relY > boxRect.height * 0.72) {
+          const desired = Math.max(0, Math.round(top - boxRect.height * 0.46));
+          if (Math.abs(box.scrollTop - desired) > 16) {
+            box.scrollTo({ top: desired, behavior: "smooth" });
+          }
+        }
+      }
     }
 
     function handleDiffLineClick(filePath, lineNum) {
@@ -4505,6 +4618,33 @@
       return compress(root);
     }
 
+    function getFolderIconSvg(isOpen) {
+      if (isOpen) {
+        return `<span class="ft-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v1H3.2L1.5 11.5v-8z" fill="#f59e0b" fill-opacity="0.25" stroke="#d97706" stroke-width="1.2"/><path d="M1.7 13h10.8l2-6.5H3.7L1.7 13z" fill="#fbbf24" fill-opacity="0.35" stroke="#d97706" stroke-width="1.2" stroke-linejoin="round"/></svg></span>`;
+      }
+      return `<span class="ft-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M1.5 3.5A1.5 1.5 0 0 1 3 2h3.1l1.4 1.5H13A1.5 1.5 0 0 1 14.5 5v7.5A1.5 1.5 0 0 1 13 14H3a1.5 1.5 0 0 1-1.5-1.5v-9z" fill="#f59e0b" fill-opacity="0.26" stroke="#d97706" stroke-width="1.2" stroke-linejoin="round"/></svg></span>`;
+    }
+
+    function getFileTypeIconSvg(fileName) {
+      const name = String(fileName || "").toLowerCase();
+      const ext = name.includes(".") ? name.split(".").pop() : "";
+      const badge = (bg, fg, txt) =>
+        `<span class="ft-icon" aria-hidden="true"><svg viewBox="0 0 16 16"><rect x="1" y="1.5" width="14" height="13" rx="3" fill="${bg}"/><text x="8" y="10.8" text-anchor="middle" font-size="6.4" font-weight="800" font-family="ui-monospace,monospace" fill="${fg}">${txt}</text></svg></span>`;
+      if (ext === "py") return badge("#306998", "#ffd43b", "PY");
+      if (ext === "rs") return badge("#c2410c", "#fff7ed", "RS");
+      if (ext === "ts" || ext === "tsx") return badge("#2563eb", "#ffffff", "TS");
+      if (ext === "js" || ext === "mjs" || ext === "cjs") return badge("#eab308", "#1e293b", "JS");
+      if (ext === "json") return badge("#059669", "#ecfdf5", "{}");
+      if (ext === "yaml" || ext === "yml") return badge("#db2777", "#fdf2f8", "YM");
+      if (ext === "md") return badge("#475569", "#f8fafc", "MD");
+      if (ext === "sh" || ext === "bash" || ext === "zsh") return badge("#047857", "#ecfdf5", "$");
+      if (ext === "go") return badge("#0891b2", "#ecfeff", "GO");
+      if (ext === "c" || ext === "h" || ext === "cpp" || ext === "hpp" || ext === "cc") return badge("#4f46e5", "#eef2ff", "C+");
+      if (ext === "toml" || ext === "ini" || ext === "cfg" || ext === "conf") return badge("#7c3aed", "#f5f3ff", "CF");
+      if (name === "dockerfile" || ext === "dockerfile") return badge("#0284c7", "#f0f9ff", "DK");
+      return `<span class="ft-icon" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 1.8h6.2L13 5.1v9.1a.8.8 0 0 1-.8.8H3.5a.8.8 0 0 1-.8-.8V2.6a.8.8 0 0 1 .8-.8z" fill="#94a3b8" fill-opacity="0.18" stroke="#64748b" stroke-width="1.2"/><path d="M9.5 1.8V5.3H13" stroke="#64748b" stroke-width="1.1"/></svg></span>`;
+    }
+
     function renderLeftFileList() {
       const list = $("leftFilesList");
       const title = $("leftFilesTitle");
@@ -4541,6 +4681,7 @@
           row.title = `${sub.fullPath}/ (${sub.totalFiles} 个文件)`;
           row.innerHTML = `
             <span class="ft-chev">${isCollapsed ? "▸" : "▾"}</span>
+            <span class="ft-folder-ico">${getFolderIconSvg(!isCollapsed)}</span>
             <span class="ft-dir-name">${esc(sub.name)}</span>
             <span class="ft-count">${sub.totalFiles}</span>
           `;
@@ -4550,6 +4691,8 @@
             else collapsedSet.delete(sub.fullPath);
             const ch = row.querySelector(".ft-chev");
             if (ch) ch.textContent = nowCollapsed ? "▸" : "▾";
+            const fi = row.querySelector(".ft-folder-ico");
+            if (fi) fi.innerHTML = getFolderIconSvg(!nowCollapsed);
           };
           grp.appendChild(row);
 
@@ -4568,7 +4711,7 @@
           el.title = `${f.path} (+${f.additions || 0} -${f.deletions || 0})${isCore ? " · 核心导读文件" : ""}`;
           el.innerHTML = `
             <div class="lf-row1">
-              <span class="lf-dot"></span>
+              ${getFileTypeIconSvg(f._baseName)}
               ${isCore ? `<span class="lf-star" title="核心导读文件">★</span>` : ""}
               <span class="lf-name">${esc(f._baseName)}</span>
               <span class="lf-now">当前</span>
@@ -4576,6 +4719,7 @@
             </div>
           `;
           el.onclick = () => {
+            pauseWalkthroughForExplore("切换左侧文件树查看其他文件");
             state.activeDiffPath = f.path;
             state.highlightRange = null;
             renderDiffPane(false);
@@ -4612,10 +4756,21 @@
             if (state.collapsedDirs && p.dataset.dir) state.collapsedDirs.delete(p.dataset.dir);
             const ch = p.querySelector(":scope > .ft-dir-row .ft-chev");
             if (ch) ch.textContent = "▾";
+            const fi = p.querySelector(":scope > .ft-dir-row .ft-folder-ico");
+            if (fi) fi.innerHTML = getFolderIconSvg(true);
           }
           p = p.parentElement;
         }
-        activeEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        // Always smoothly center the active file in the middle of the left file tree!
+        const listRect = list.getBoundingClientRect();
+        const elRect = activeEl.getBoundingClientRect();
+        if (listRect.height > 20) {
+          const elMid = elRect.top + elRect.height / 2 - listRect.top + list.scrollTop;
+          const targetTop = Math.max(0, Math.round(elMid - list.clientHeight * 0.46));
+          if (Math.abs(list.scrollTop - targetTop) > 6) {
+            list.scrollTo({ top: targetTop, behavior: "smooth" });
+          }
+        }
       }
     }
 
@@ -4762,7 +4917,15 @@
           const cv = chEl.querySelector(":scope > .wo-chap-head .ft-chev");
           if (cv) cv.textContent = "▾";
         }
-        activeStep.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        const lpRect = lp.getBoundingClientRect();
+        const stRect = activeStep.getBoundingClientRect();
+        if (lpRect.height > 20) {
+          const stMid = stRect.top + stRect.height / 2 - lpRect.top + lp.scrollTop;
+          const targetTop = Math.max(0, Math.round(stMid - lp.clientHeight * 0.45));
+          if (Math.abs(lp.scrollTop - targetTop) > 6) {
+            lp.scrollTo({ top: targetTop, behavior: "smooth" });
+          }
+        }
       }
     }
 
@@ -4812,6 +4975,7 @@
             <div class="node-title">${esc(ph.title)}</div>
           `;
           phBox.onclick = () => {
+            pauseWalkthroughForExplore("查看需求拆解阶段");
             state.selectedPhaseIdx = pIdx;
             state.selectedStepIdx = 0;
             state.selectedSubIdx = -1;
@@ -4831,6 +4995,7 @@
               `;
               sEl.onclick = (e) => {
                 e.stopPropagation();
+                pauseWalkthroughForExplore("查看需求步骤");
                 state.selectedStepIdx = sIdx;
                 state.selectedSubIdx = -1;
                 if (st.anchor) focusDiffAnchor(st.anchor, true);
@@ -4851,6 +5016,7 @@
                   `;
                   subEl.onclick = (e) => {
                     e.stopPropagation();
+                    pauseWalkthroughForExplore("查看需求子步");
                     state.selectedStepIdx = sIdx;
                     state.selectedSubIdx = subIdx;
                     if (sub.anchor) focusDiffAnchor(sub.anchor, true);
@@ -4874,6 +5040,7 @@
             <div class="node-title">${esc(item.node.title)}</div>
           `;
           div.onclick = () => {
+            pauseWalkthroughForExplore("查看执行调用链节点");
             state.selectedNodeIdx = idx;
             if (item.node.anchors?.[0]) focusDiffAnchor(item.node.anchors[0], true);
             renderAll();
@@ -4890,6 +5057,7 @@
               <div class="node-title mono" style="font-size:11px;word-break:break-all;">${esc(f.path)}</div>
             `;
             div.onclick = () => {
+              pauseWalkthroughForExplore("查看文件列表");
               state.activeDiffPath = f.path;
               state.highlightRange = null;
               renderDiffPane(false);
@@ -5448,6 +5616,7 @@
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.onclick = () => {
+        if (btn.dataset.tab !== "outline") pauseWalkthroughForExplore("切换顶栏视图");
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active-tab"));
         btn.classList.add("active-tab");
         state.activeTab = btn.dataset.tab;
@@ -5464,7 +5633,12 @@
       applyStudioTheme(e.target.value, true);
       setStatus(`已切换界面风格：${e.target.options[e.target.selectedIndex].text}`);
     };
-    $("diffFileSelect").onchange = (e) => { state.activeDiffPath = e.target.value; state.highlightRange = null; renderDiffPane(false); };
+    $("diffFileSelect").onchange = (e) => {
+      pauseWalkthroughForExplore("切换顶部源码文件下拉");
+      state.activeDiffPath = e.target.value;
+      state.highlightRange = null;
+      renderDiffPane(false);
+    };
     if ($("btnFileTreeFilter")) {
       $("btnFileTreeFilter").onclick = (e) => {
         e.stopPropagation();
