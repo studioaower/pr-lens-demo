@@ -1431,8 +1431,21 @@
     }
     .wt-diag-level-tabs {
       display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .wt-diag-tab-row {
+      display: flex;
+      align-items: center;
       gap: 4px;
       flex-wrap: wrap;
+    }
+    .wt-diag-row-lbl {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 2px;
+      flex-shrink: 0;
     }
     .wt-lvl-chip {
       font-size: 10.5px;
@@ -1442,11 +1455,33 @@
       background: var(--panel-2);
       color: var(--muted);
       cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .wt-lvl-chip:hover {
+      border-color: var(--accent);
+      color: var(--fg);
     }
     .wt-lvl-chip.on {
       border-color: var(--accent);
       background: var(--accent-soft);
       color: var(--accent);
+      font-weight: 700;
+    }
+    .wt-lvl-chip.fn-chip {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      border-radius: 6px;
+    }
+    .wt-lvl-chip.fn-chip.on {
+      border-color: #f59e0b;
+      background: rgba(245, 158, 11, 0.14);
+      color: #d97706;
+    }
+    .wt-lvl-chip.back-live {
+      border-color: #ef4444;
+      background: rgba(239, 68, 68, 0.10);
+      color: #ef4444;
       font-weight: 700;
     }
     .wt-return-anim-bar {
@@ -2050,7 +2085,8 @@
       state.highlightRange = {
         path: anchor.path,
         startLine: anchor.startLine || 1,
-        endLine: anchor.endLine || anchor.startLine || 1
+        endLine: anchor.endLine || anchor.startLine || 1,
+        boxTitle: anchor.boxTitle || ""
       };
       renderDiffPane(scroll);
     }
@@ -2728,8 +2764,11 @@
       const map = wt.diagrams || {};
       const keys = Object.keys(map);
       if (keys.length > 0) {
+        const dStep = getActiveDiagramStep(curCue);
+        const stepDiagId = dStep?.diagramId && map[dStep.diagramId] ? dStep.diagramId : "";
         const picked =
           (state.wtManualDiagramId && map[state.wtManualDiagramId] ? state.wtManualDiagramId : "") ||
+          stepDiagId ||
           (curCue?.diagramId && map[curCue.diagramId] ? curCue.diagramId : "") ||
           keys[0];
         return { id: picked, diag: map[picked] };
@@ -2769,32 +2808,112 @@
       const { id: activeDiagId, diag } = resolveActiveDiagram(curCue);
       const shouldShow = Boolean(state.wtBarOpen && !state.wtEditOverlay && diag);
       stage.classList.toggle("visible", shouldShow);
-      if (!shouldShow || !diag) return;
+      if (!shouldShow || !diag) {
+        state.wtLastDiagKey = "";
+        return;
+      }
+
+      const dStep = (!state.wtManualDiagramId || state.wtManualDiagramId === (getActiveDiagramStep(curCue)?.diagramId || curCue?.diagramId))
+        ? getActiveDiagramStep(curCue)
+        : null;
+      const diagRenderKey = `${activeDiagId}|${state.wtManualDiagramId}|${state.wtActiveCueIdx}|${state.wtActiveDiagStepIdx}|${state.wtWaitingNext ? 1 : 0}`;
+      if (state.wtLastDiagKey === diagRenderKey) return;
+      state.wtLastDiagKey = diagRenderKey;
 
       $("wtDiagTitle").textContent = diag.title || "架构分层动画";
       $("wtDiagSub").textContent = diag.subtitle || "";
 
-      // Render multi-level diagram chips (L0 总图 -> L1 入口 -> L2 底层/控制面/故障)
+      // Render 2-row File -> Function diagram navigator (pure diagram browsing: NEVER moves center code!)
       const lvlWrap = $("wtDiagLevelTabs");
       if (lvlWrap) {
         const map = state.walkthrough?.diagrams || {};
         const keys = Object.keys(map);
         lvlWrap.innerHTML = "";
         if (keys.length > 1) {
-          keys.forEach((k) => {
-            const chip = document.createElement("button");
-            chip.className = `wt-lvl-chip ${k === activeDiagId ? "on" : ""}`;
-            chip.textContent = map[k].level || k;
-            chip.onclick = () => {
-              state.wtManualDiagramId = k;
-              renderWalkthroughDiagram();
-            };
-            lvlWrap.appendChild(chip);
-          });
+          const hasGroups = keys.some((k) => Boolean(map[k].fileGroup));
+          if (hasGroups) {
+            const groups = [];
+            const byGroup = new Map();
+            keys.forEach((k) => {
+              const g = map[k].fileGroup || "其他";
+              if (!byGroup.has(g)) {
+                const arr = [];
+                byGroup.set(g, arr);
+                groups.push({ name: g, ids: arr });
+              }
+              byGroup.get(g).push(k);
+            });
+            const activeGroup = diag.fileGroup || groups[0].name;
+            const liveDiagId = getActiveDiagramStep(curCue)?.diagramId || curCue?.diagramId || keys[0];
+
+            // Row 1: File Groups
+            const fileRow = document.createElement("div");
+            fileRow.className = "wt-diag-tab-row";
+            fileRow.innerHTML = `<span class="wt-diag-row-lbl">文件</span>`;
+            groups.forEach((g) => {
+              const chip = document.createElement("button");
+              chip.className = `wt-lvl-chip ${g.name === activeGroup ? "on" : ""}`;
+              chip.dataset.diagGroup = g.name;
+              chip.textContent = g.name;
+              chip.title = `查看 ${g.name} 下的 ${g.ids.length} 套函数动画（只切右栏动画，不跳代码）`;
+              chip.onclick = () => {
+                state.wtManualDiagramId = g.ids.includes(liveDiagId) ? liveDiagId : g.ids[0];
+                state.wtLastDiagKey = "";
+                renderWalkthroughDiagram();
+              };
+              fileRow.appendChild(chip);
+            });
+            lvlWrap.appendChild(fileRow);
+
+            // Row 2: Functions inside active File Group
+            const activeIds = byGroup.get(activeGroup) || [];
+            const funcRow = document.createElement("div");
+            funcRow.className = "wt-diag-tab-row";
+            funcRow.innerHTML = `<span class="wt-diag-row-lbl">函数</span>`;
+            activeIds.forEach((k) => {
+              const chip = document.createElement("button");
+              chip.className = `wt-lvl-chip fn-chip ${k === activeDiagId ? "on" : ""}`;
+              chip.dataset.diagId = k;
+              chip.textContent = map[k].funcLabel || map[k].level || k;
+              chip.title = `${map[k].title || k}（只切右栏动画，不跳代码）`;
+              chip.onclick = () => {
+                state.wtManualDiagramId = k;
+                state.wtLastDiagKey = "";
+                renderWalkthroughDiagram();
+              };
+              funcRow.appendChild(chip);
+            });
+            if (state.wtManualDiagramId && state.wtManualDiagramId !== liveDiagId) {
+              const backBtn = document.createElement("button");
+              backBtn.className = "wt-lvl-chip back-live";
+              backBtn.textContent = "↩ 回到当前讲解";
+              backBtn.onclick = () => {
+                state.wtManualDiagramId = "";
+                state.wtLastDiagKey = "";
+                renderWalkthroughDiagram();
+              };
+              funcRow.appendChild(backBtn);
+            }
+            lvlWrap.appendChild(funcRow);
+          } else {
+            const row = document.createElement("div");
+            row.className = "wt-diag-tab-row";
+            keys.forEach((k) => {
+              const chip = document.createElement("button");
+              chip.className = `wt-lvl-chip ${k === activeDiagId ? "on" : ""}`;
+              chip.textContent = map[k].level || k;
+              chip.onclick = () => {
+                state.wtManualDiagramId = k;
+                state.wtLastDiagKey = "";
+                renderWalkthroughDiagram();
+              };
+              row.appendChild(chip);
+            });
+            lvlWrap.appendChild(row);
+          }
         }
       }
 
-      const dStep = (curCue?.diagramId === activeDiagId || !state.wtManualDiagramId) ? getActiveDiagramStep(curCue) : null;
       const activeNodes = new Set(dStep?.activeNodes || []);
       const visitedNodes = new Set(dStep?.visitedNodes || []);
       const activeEdges = new Set(dStep?.activeEdges || []);
@@ -2832,9 +2951,9 @@
           ? `<circle cx="${n.x + n.w - 15}" cy="${n.y + 16}" r="5.5" fill="#ef4444"><animate attributeName="r" values="4.5;7.5;4.5" dur="1.2s" repeatCount="indefinite" /><animate attributeName="opacity" values="1;0.45;1" dur="1.2s" repeatCount="indefinite" /></circle>`
           : "";
         return `
-          <g class="wt-diag-node ${stCls}" data-jump-cue="${n.jumpCueIdx ?? 0}">
-            <rect class="wt-node-card" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="${pal.fill}" stroke="${pal.stroke}" stroke-width="${isAct ? 3 : 1.6}" />
-            <rect x="${n.x + 12}" y="${n.y + 9}" width="${Math.min(n.w - 36, 168)}" height="19" rx="6" fill="${pal.badgeBg}" />
+          <g class="wt-diag-node ${stCls}" data-jump-cue="${n.jumpCueIdx ?? ""}" data-switch-diag="${esc(n.switchDiag || "")}">
+            <rect class="wt-node-card" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="${pal.fill}" stroke="${pal.stroke}" stroke-width="${isAct ? 3 : 1.6}" ${n.dashed ? 'stroke-dasharray="6 4"' : ""} />
+            <rect x="${n.x + 12}" y="${n.y + 9}" width="${Math.min(n.w - 36, 198)}" height="19" rx="6" fill="${pal.badgeBg}" />
             <text x="${n.x + 20}" y="${n.y + 22}" font-size="10.5" font-weight="700" fill="${pal.badgeFg}">${esc(n.badge || "")}</text>
             ${pulseDot}
             <text x="${n.x + 14}" y="${n.y + 44}" font-size="13" font-weight="700" fill="var(--fg)">${esc(n.title || "")}</text>
@@ -2858,11 +2977,22 @@
           ${nodesSvg}
         </svg>
       `;
-      box.querySelectorAll(".wt-diag-node[data-jump-cue]").forEach((el) => {
+      box.querySelectorAll(".wt-diag-node").forEach((el) => {
         el.onclick = () => {
-          const jIdx = Number(el.getAttribute("data-jump-cue"));
-          state.wtManualDiagramId = "";
-          jumpToWalkthroughCue(jIdx, true);
+          const sw = el.getAttribute("data-switch-diag");
+          if (sw && state.walkthrough?.diagrams?.[sw]) {
+            state.wtManualDiagramId = sw;
+            state.wtLastDiagKey = "";
+            renderWalkthroughDiagram();
+            return;
+          }
+          const jRaw = el.getAttribute("data-jump-cue");
+          if (jRaw !== null && jRaw !== "") {
+            const jIdx = Number(jRaw);
+            state.wtManualDiagramId = "";
+            state.wtLastDiagKey = "";
+            jumpToWalkthroughCue(jIdx, true);
+          }
         };
       });
     }
@@ -2884,8 +3014,13 @@
 
       if ((cueChanged || ptrChanged || forceFocus) && state.wtAutoFollow && cue.anchor) {
         const focusAnchor = ptr
-          ? { ...cue.anchor, startLine: ptr.startLine, endLine: ptr.endLine }
-          : cue.anchor;
+          ? {
+              ...cue.anchor,
+              startLine: ptr.boxStartLine ?? ptr.startLine,
+              endLine: ptr.boxEndLine ?? ptr.endLine,
+              boxTitle: ptr.boxTitle || ptr.note || cue.label || "",
+            }
+          : { ...cue.anchor, boxTitle: cue.label || "" };
         focusDiffAnchor(focusAnchor, true);
         if (cueChanged || forceFocus) {
           if (state.activeTab === "breakdown" && typeof cue.phaseIdx === "number") {
@@ -3180,11 +3315,14 @@
         for (const a of r.anchors || []) pushBlock(a, r.color || "rose", r.title);
       }
       if (hl) {
+        const lnLabel = hl.endLine && Number(hl.endLine) !== Number(hl.startLine)
+          ? `L${hl.startLine}-L${hl.endLine}`
+          : `L${hl.startLine}`;
         blocks.push({
           startLine: Number(hl.startLine),
           endLine: Number(hl.endLine || hl.startLine),
           color: "amber",
-          title: `当前选中 L${hl.startLine}-L${hl.endLine}`,
+          title: hl.boxTitle ? `框中选中：${hl.boxTitle} (${lnLabel})` : `框中选中 ${lnLabel}`,
           lit: true
         });
       }
