@@ -1004,41 +1004,126 @@
       color: var(--fg);
       font-weight: 500;
     }
-    .wt-timeline-wrap {
+    .wt-timeline-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .wt-timeline-row {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+      min-width: 0;
     }
-    .wt-segments {
+    .wt-track-tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-width: 28px;
+    }
+    .wt-chapters,
+    .wt-subsegs {
       flex: 1;
+      min-width: 0;
       display: flex;
       gap: 3px;
-      height: 10px;
-      align-items: center;
-      cursor: pointer;
+      align-items: stretch;
     }
-    .wt-seg {
-      height: 7px;
-      border-radius: 4px;
-      background: var(--border);
+    .wt-ch-seg,
+    .wt-sub-seg {
       position: relative;
       overflow: hidden;
-      transition: transform 0.12s ease, height 0.12s ease;
+      border-radius: 5px;
+      cursor: pointer;
+      user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 0 5px;
+      min-width: 0;
+      border: 1px solid var(--ch-border, var(--border));
+      background: var(--ch-soft, var(--panel-2));
+      color: var(--fg);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
     }
-    .wt-seg:hover { height: 10px; }
-    .wt-seg.done { background: #10b981; }
-    .wt-seg.active {
-      height: 10px;
-      background: rgba(16, 185, 129, 0.28);
-      outline: 1px solid #10b981;
+    .wt-ch-seg {
+      height: 22px;
+      font-size: 10.5px;
+      font-weight: 700;
     }
-    .wt-seg-fill {
+    .wt-sub-seg {
+      height: 20px;
+      font-size: 10px;
+      font-weight: 600;
+    }
+    .wt-ch-seg:hover,
+    .wt-sub-seg:hover {
+      filter: brightness(0.95);
+      box-shadow: 0 0 0 1px var(--ch-color, var(--accent));
+    }
+    .wt-ch-seg.active,
+    .wt-sub-seg.active {
+      box-shadow: 0 0 0 1.8px var(--ch-color, var(--accent));
+      z-index: 1;
+    }
+    .wt-ch-fill,
+    .wt-sub-fill {
       position: absolute;
       left: 0;
       top: 0;
       bottom: 0;
-      background: #10b981;
       width: 0%;
+      background: var(--ch-fill, rgba(16, 185, 129, 0.28));
+      pointer-events: none;
+      z-index: 0;
+    }
+    .wt-ch-seg.done .wt-ch-fill,
+    .wt-sub-seg.done .wt-sub-fill {
+      width: 100%;
+      background: var(--ch-done, rgba(16, 185, 129, 0.22));
+    }
+    .wt-ch-label,
+    .wt-sub-label {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-mono);
+    }
+    .wt-ch-num,
+    .wt-sub-num {
+      color: var(--ch-color, var(--accent));
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .wt-ch-name,
+    .wt-sub-name {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--fg);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    @media (max-width: 1360px) {
+      .wt-ch-name { display: none; }
+    }
+    @media (max-width: 859px) {
+      .wt-track-tag { display: none; }
+      .wt-ch-seg { height: 20px; padding: 0 2px; font-size: 10px; }
+      .wt-sub-seg { height: 20px; padding: 0 4px; font-size: 10px; }
+      .wt-sub-name { display: none; }
+      .wt-breadcrumb { display: none !important; }
+      .wt-subtitle-box { flex-direction: column; gap: 3px; max-height: 86px; overflow-y: auto; }
     }
     .wt-time {
       font-size: 11px;
@@ -1047,6 +1132,16 @@
       white-space: nowrap;
       min-width: 82px;
       text-align: right;
+      flex-shrink: 0;
+    }
+    .wt-sub-meta {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      white-space: nowrap;
+      min-width: 82px;
+      text-align: right;
+      flex-shrink: 0;
     }
 
     /* Real Physical Red Laser Pointer Dot (ZERO dimming of any other code!) */
@@ -1643,9 +1738,17 @@
           </div>
         </div>
         <div id="wtBreadcrumb" class="wt-breadcrumb" style="display:none;"></div>
-        <div class="wt-timeline-wrap">
-          <div id="wtSegments" class="wt-segments" title="点击任意片段直接跳转到对应函数与语音"></div>
-          <span id="wtTimeLabel" class="wt-time">00:00 / 00:00</span>
+        <div class="wt-timeline-stack">
+          <div class="wt-timeline-row">
+            <span class="wt-track-tag">文件</span>
+            <div id="wtChapterTrack" class="wt-chapters" title="第 1 行：按文件划分的大章进度（点击直接切换文件大章）"></div>
+            <span id="wtTimeLabel" class="wt-time">00:00 / 00:00</span>
+          </div>
+          <div class="wt-timeline-row" id="wtSubTrackRow">
+            <span class="wt-track-tag">子幕</span>
+            <div id="wtSubTrack" class="wt-subsegs" title="第 2 行：当前文件大章内的子幕进度（如 1.1、1.2，点击精准定位）"></div>
+            <span id="wtSubMeta" class="wt-sub-meta">1.1</span>
+          </div>
         </div>
         <div class="wt-subtitle-box">
           <span id="wtSecTag" class="wt-sec-tag">语音导读</span>
@@ -2304,22 +2407,123 @@
       }
     }
 
-    function buildWalkthroughSegments() {
-      const segWrap = $("wtSegments");
-      const cues = state.walkthrough?.cues || [];
-      if (!segWrap) return;
-      segWrap.innerHTML = "";
+    const WT_CHAPTER_PALETTE = [
+      { color: "#0d9488", soft: "rgba(13, 148, 136, 0.11)", border: "rgba(13, 148, 136, 0.34)", fill: "rgba(13, 148, 136, 0.28)", done: "rgba(13, 148, 136, 0.20)" },
+      { color: "#4f46e5", soft: "rgba(79, 70, 229, 0.11)",  border: "rgba(79, 70, 229, 0.34)",  fill: "rgba(79, 70, 229, 0.28)",  done: "rgba(79, 70, 229, 0.20)" },
+      { color: "#059669", soft: "rgba(5, 150, 105, 0.11)",  border: "rgba(5, 150, 105, 0.34)",  fill: "rgba(5, 150, 105, 0.28)",  done: "rgba(5, 150, 105, 0.20)" },
+      { color: "#ea580c", soft: "rgba(234, 88, 12, 0.11)",  border: "rgba(234, 88, 12, 0.34)",  fill: "rgba(234, 88, 12, 0.28)",  done: "rgba(234, 88, 12, 0.20)" },
+      { color: "#0284c7", soft: "rgba(2, 132, 199, 0.11)",  border: "rgba(2, 132, 199, 0.34)",  fill: "rgba(2, 132, 199, 0.28)",  done: "rgba(2, 132, 199, 0.20)" },
+      { color: "#2563eb", soft: "rgba(37, 99, 235, 0.11)",  border: "rgba(37, 99, 235, 0.34)",  fill: "rgba(37, 99, 235, 0.28)",  done: "rgba(37, 99, 235, 0.20)" },
+      { color: "#7c3aed", soft: "rgba(124, 58, 237, 0.11)", border: "rgba(124, 58, 237, 0.34)", fill: "rgba(124, 58, 237, 0.28)", done: "rgba(124, 58, 237, 0.20)" },
+      { color: "#9333ea", soft: "rgba(147, 51, 234, 0.11)", border: "rgba(147, 51, 234, 0.34)", fill: "rgba(147, 51, 234, 0.28)", done: "rgba(147, 51, 234, 0.20)" },
+      { color: "#db2777", soft: "rgba(219, 39, 119, 0.11)", border: "rgba(219, 39, 119, 0.34)", fill: "rgba(219, 39, 119, 0.28)", done: "rgba(219, 39, 119, 0.20)" },
+      { color: "#d97706", soft: "rgba(217, 119, 6, 0.11)",  border: "rgba(217, 119, 6, 0.34)",  fill: "rgba(217, 119, 6, 0.28)",  done: "rgba(217, 119, 6, 0.20)" },
+      { color: "#0f766e", soft: "rgba(15, 118, 110, 0.11)", border: "rgba(15, 118, 110, 0.34)", fill: "rgba(15, 118, 110, 0.28)", done: "rgba(15, 118, 110, 0.20)" },
+      { color: "#e11d48", soft: "rgba(225, 29, 72, 0.11)",  border: "rgba(225, 29, 72, 0.34)",  fill: "rgba(225, 29, 72, 0.28)",  done: "rgba(225, 29, 72, 0.20)" },
+    ];
+
+    function shortChapterTag(chTitle, chFile) {
+      if (chFile && chFile.includes("/")) {
+        const base = chFile.split("/").pop().replace(/\.py$/, "");
+        return base.length > 13 ? base.slice(0, 12) + "…" : base;
+      }
+      const cleaned = (chTitle || "").replace(/^第\s*\d+\s*章\s*[·・.\s]*/, "").replace(/（.*?）/g, "").trim();
+      return cleaned.length > 10 ? cleaned.slice(0, 9) + "…" : cleaned;
+    }
+
+    function shortStepTag(cue) {
+      const raw = (cue.stepTitle || cue.label || "").replace(/^\d+(?:\.\d+)*\s*/, "").trim();
+      const head = raw.split(/[：:（(]/)[0].trim();
+      return head.length > 12 ? head.slice(0, 11) + "…" : head;
+    }
+
+    function computeWalkthroughChapters(cues) {
+      const chapters = [];
+      let cur = null;
       cues.forEach((c, i) => {
-        const segDur = Math.max(0.5, (c.endSec || 0) - (c.startSec || 0));
-        const seg = document.createElement("div");
-        seg.className = "wt-seg";
-        seg.style.flex = String(segDur);
-        seg.title = `${i + 1}. ${c.label || c.section} (${fmtWtTime(c.startSec)}): ${c.subtitle}`;
-        const fill = document.createElement("div");
-        fill.className = "wt-seg-fill";
-        seg.appendChild(fill);
-        seg.onclick = () => jumpToWalkthroughCue(i, true);
-        segWrap.appendChild(seg);
+        const key = c.chapter || (c.anchor?.path || "").split("/").pop() || c.section || "导读";
+        if (!cur || cur.key !== key) {
+          const chNum = chapters.length + 1;
+          const pal = WT_CHAPTER_PALETTE[(chNum - 1) % WT_CHAPTER_PALETTE.length];
+          cur = {
+            num: chNum,
+            key,
+            file: c.chapterFile || c.anchor?.path || "",
+            shortName: shortChapterTag(key, c.chapterFile || c.anchor?.path || ""),
+            pal,
+            startIdx: i,
+            endIdx: i,
+            startSec: c.startSec || 0,
+            endSec: c.endSec || 0,
+            cues: [],
+          };
+          chapters.push(cur);
+        }
+        cur.endIdx = i;
+        cur.endSec = Math.max(cur.endSec, c.endSec || 0);
+        cur.cues.push({ cue: c, idx: i, subNum: cur.cues.length + 1 });
+      });
+      return chapters;
+    }
+
+    function buildWalkthroughSegments() {
+      const chWrap = $("wtChapterTrack");
+      const subWrap = $("wtSubTrack");
+      const cues = state.walkthrough?.cues || [];
+      if (!chWrap || !subWrap) return;
+      const chapters = computeWalkthroughChapters(cues);
+      state.wtChapters = chapters;
+      state.wtRenderedChapIdx = -1;
+
+      chWrap.innerHTML = "";
+      chapters.forEach((ch, ci) => {
+        const el = document.createElement("div");
+        el.className = "wt-ch-seg";
+        el.dataset.chapIdx = String(ci);
+        // Balanced flex (sqrt of cue count) so short 2-cue chapters stay easy to click while 8-cue chapters feel wider!
+        el.style.flex = String(Math.max(1, Math.sqrt(ch.cues.length)));
+        el.style.setProperty("--ch-color", ch.pal.color);
+        el.style.setProperty("--ch-soft", ch.pal.soft);
+        el.style.setProperty("--ch-border", ch.pal.border);
+        el.style.setProperty("--ch-fill", ch.pal.fill);
+        el.style.setProperty("--ch-done", ch.pal.done);
+        el.title = `${ch.num}. ${ch.key}${ch.file ? ` (${ch.file})` : ""} · ${ch.cues.length} 幕 (${fmtWtTime(ch.startSec)} - ${fmtWtTime(ch.endSec)})`;
+        el.innerHTML = `
+          <div class="wt-ch-fill"></div>
+          <span class="wt-ch-label"><span class="wt-ch-num">${ch.num}</span><span class="wt-ch-name">${esc(ch.shortName)}</span></span>
+        `;
+        el.onclick = () => jumpToWalkthroughCue(ch.startIdx, true);
+        chWrap.appendChild(el);
+      });
+
+      renderActiveChapterSubTrack(0);
+    }
+
+    function renderActiveChapterSubTrack(chapIdx) {
+      const subWrap = $("wtSubTrack");
+      const chapters = state.wtChapters || [];
+      const ch = chapters[chapIdx];
+      if (!subWrap || !ch) return;
+      state.wtRenderedChapIdx = chapIdx;
+      subWrap.innerHTML = "";
+      ch.cues.forEach(({ cue, idx, subNum }) => {
+        const dur = Math.max(0.5, (cue.endSec || 0) - (cue.startSec || 0));
+        const el = document.createElement("div");
+        el.className = "wt-sub-seg";
+        el.dataset.cueIdx = String(idx);
+        el.style.flex = String(Math.max(1, Math.sqrt(dur)));
+        el.style.setProperty("--ch-color", ch.pal.color);
+        el.style.setProperty("--ch-soft", ch.pal.soft);
+        el.style.setProperty("--ch-border", ch.pal.border);
+        el.style.setProperty("--ch-fill", ch.pal.fill);
+        el.style.setProperty("--ch-done", ch.pal.done);
+        el.title = `${ch.num}.${subNum} ${cue.stepTitle || cue.label} (${fmtWtTime(cue.startSec)})\n${cue.subtitle || ""}`;
+        el.innerHTML = `
+          <div class="wt-sub-fill"></div>
+          <span class="wt-sub-label"><span class="wt-sub-num">${ch.num}.${subNum}</span><span class="wt-sub-name">${esc(shortStepTag(cue))}</span></span>
+        `;
+        el.onclick = () => jumpToWalkthroughCue(idx, true);
+        subWrap.appendChild(el);
       });
     }
 
@@ -2414,23 +2618,66 @@
       }
       renderWalkthroughDiagram();
 
-      const segWrap = $("wtSegments");
-      if (segWrap) {
-        const segEls = segWrap.children;
-        for (let i = 0; i < cues.length && i < segEls.length; i++) {
-          const c = cues[i];
-          const seg = segEls[i];
-          seg.className = "wt-seg" + (i < state.wtActiveCueIdx ? " done" : i === state.wtActiveCueIdx ? " active" : "");
-          const fill = seg.firstElementChild;
+      const chapters = state.wtChapters || [];
+      const chWrap = $("wtChapterTrack");
+      const subWrap = $("wtSubTrack");
+      const subMeta = $("wtSubMeta");
+      if (chapters.length && chWrap && subWrap) {
+        let activeChapIdx = chapters.findIndex((ch) => curIdx >= ch.startIdx && curIdx <= ch.endIdx);
+        if (activeChapIdx < 0) activeChapIdx = 0;
+        const activeChap = chapters[activeChapIdx];
+
+        // Update Row 1 (File Chapters: 1, 2, 3...)
+        const chEls = chWrap.children;
+        for (let ci = 0; ci < chapters.length && ci < chEls.length; ci++) {
+          const ch = chapters[ci];
+          const el = chEls[ci];
+          const isDone = ci < activeChapIdx;
+          const isAct = ci === activeChapIdx;
+          el.classList.toggle("done", isDone);
+          el.classList.toggle("active", isAct);
+          const fill = el.firstElementChild;
           if (fill) {
-            if (i < state.wtActiveCueIdx) fill.style.width = "100%";
-            else if (i === state.wtActiveCueIdx) {
-              const pct = Math.max(0, Math.min(100, ((curT - c.startSec) / Math.max(0.1, c.endSec - c.startSec)) * 100));
+            if (isDone) fill.style.width = "100%";
+            else if (isAct) {
+              const pct = Math.max(0, Math.min(100, ((curT - ch.startSec) / Math.max(0.1, ch.endSec - ch.startSec)) * 100));
               fill.style.width = `${pct.toFixed(1)}%`;
             } else {
               fill.style.width = "0%";
             }
           }
+        }
+
+        // Rebuild Row 2 ONLY when chapter changes (zero 60fps DOM thrashing!)
+        if (state.wtRenderedChapIdx !== activeChapIdx) {
+          renderActiveChapterSubTrack(activeChapIdx);
+        }
+
+        // Update Row 2 (Sub-cues of active chapter: 1.1, 1.2 / 2.1, 2.2...)
+        let activeSubNum = 1;
+        const subEls = subWrap.children;
+        for (let si = 0; si < activeChap.cues.length && si < subEls.length; si++) {
+          const item = activeChap.cues[si];
+          const el = subEls[si];
+          const isDone = item.idx < curIdx;
+          const isAct = item.idx === curIdx;
+          if (isAct) activeSubNum = item.subNum;
+          el.classList.toggle("done", isDone);
+          el.classList.toggle("active", isAct);
+          const fill = el.firstElementChild;
+          if (fill) {
+            if (isDone) fill.style.width = "100%";
+            else if (isAct) {
+              const pct = Math.max(0, Math.min(100, ((curT - item.cue.startSec) / Math.max(0.1, item.cue.endSec - item.cue.startSec)) * 100));
+              fill.style.width = `${pct.toFixed(1)}%`;
+            } else {
+              fill.style.width = "0%";
+            }
+          }
+        }
+        if (subMeta) {
+          subMeta.textContent = `${activeChap.num}.${activeSubNum} / ${activeChap.num}.${activeChap.cues.length}`;
+          subMeta.style.color = activeChap.pal.color;
         }
       }
     }
