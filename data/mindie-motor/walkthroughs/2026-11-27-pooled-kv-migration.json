@@ -164,7 +164,11 @@
           "lx": 230,
           "ly": 335
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 0
+      }
     },
     "fn_prestop_main": {
       "title": "prestop.py · main() 容器下班流程图",
@@ -328,6 +332,237 @@
           "label": "成功",
           "lx": 162,
           "ly": 373
+        }
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 0
+      },
+      "codeRange": {
+        "path": "examples/deployer/prestop/prestop.py",
+        "startLine": 431,
+        "endLine": 502
+      }
+    },
+    "fn_prestop_send_pause": {
+      "title": "prestop.py · send_pause() 流程图",
+      "subtitle": "通过 _http_post_json 向 NodeManager 发停派新请求指令，并解析 engine_metrics_targets",
+      "filePath": "examples/deployer/prestop/prestop.py",
+      "fileGroup": "prestop.py",
+      "funcLabel": "send_pause()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 0
+      },
+      "codeRange": {
+        "path": "examples/deployer/prestop/prestop.py",
+        "startLine": 202,
+        "endLine": 303
+      },
+      "viewBox": "0 0 460 390",
+      "nodes": [
+        {
+          "id": "sp_0",
+          "x": 48,
+          "y": 12,
+          "w": 188,
+          "h": 34,
+          "title": "进入 send_pause(nm_url)",
+          "sub": "",
+          "color": "blue",
+          "shape": "pill",
+          "jumpCue": 3
+        },
+        {
+          "id": "sp_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "调 _http_post_json 发停派请求",
+          "sub": "附带管理面 TLS 配置与超时",
+          "color": "blue",
+          "shape": "process",
+          "jumpCue": 3
+        },
+        {
+          "id": "sp_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 60,
+          "title": "返回 200 且响应合法？",
+          "sub": "提取 engine_metrics_targets",
+          "color": "amber",
+          "shape": "diamond",
+          "jumpCue": 3
+        },
+        {
+          "id": "sp_e",
+          "x": 292,
+          "y": 144,
+          "w": 152,
+          "h": 48,
+          "title": "请求失败返回 None",
+          "sub": "交 main() 决定兜底退出",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 3
+        },
+        {
+          "id": "sp_3",
+          "x": 48,
+          "y": 234,
+          "w": 188,
+          "h": 42,
+          "title": "返回指标目标列表给 main()",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill",
+          "jumpCue": 3
+        }
+      ],
+      "edges": [
+        {
+          "id": "spe1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "spe2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "spe_no",
+          "d": "M 248 168 L 292 168",
+          "label": "失败",
+          "lx": 270,
+          "ly": 158,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "spe3",
+          "d": "M 142 198 L 142 234",
+          "label": "成功",
+          "lx": 160,
+          "ly": 216
+        }
+      ]
+    },
+    "fn_prestop_engine_drain": {
+      "title": "prestop.py · wait_for_engine_drain() 流程图",
+      "subtitle": "周期轮询引擎 /metrics 在途请求数，清零后返回 True；bounded 模式下到点返回 False",
+      "filePath": "examples/deployer/prestop/prestop.py",
+      "fileGroup": "prestop.py",
+      "funcLabel": "wait_for_engine_drain()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 1
+      },
+      "codeRange": {
+        "path": "examples/deployer/prestop/prestop.py",
+        "startLine": 304,
+        "endLine": 387
+      },
+      "viewBox": "0 0 460 400",
+      "nodes": [
+        {
+          "id": "ed_0",
+          "x": 40,
+          "y": 12,
+          "w": 204,
+          "h": 34,
+          "title": "进入 wait_for_engine_drain()",
+          "sub": "",
+          "color": "blue",
+          "shape": "pill",
+          "jumpCue": 4
+        },
+        {
+          "id": "ed_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "get_engine_metrics() 采在途数",
+          "sub": "汇总 running + waiting 请求量",
+          "color": "blue",
+          "shape": "process",
+          "jumpCue": 4
+        },
+        {
+          "id": "ed_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 60,
+          "title": "所有在途请求已归零？",
+          "sub": "且连续确认稳定",
+          "color": "amber",
+          "shape": "diamond",
+          "jumpCue": 4
+        },
+        {
+          "id": "ed_e",
+          "x": 292,
+          "y": 144,
+          "w": 152,
+          "h": 52,
+          "title": "超时未归零",
+          "sub": "bounded=True 时返回 False",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 4
+        },
+        {
+          "id": "ed_3",
+          "x": 48,
+          "y": 236,
+          "w": 188,
+          "h": 42,
+          "title": "返回 True，放行搬 KV 缓存",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill",
+          "jumpCue": 4
+        }
+      ],
+      "edges": [
+        {
+          "id": "ede1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "ede2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "ede_loop",
+          "d": "M 36 168 C 8 168 8 91 26 91",
+          "label": "poll_interval",
+          "lx": 28,
+          "ly": 129,
+          "dashed": true
+        },
+        {
+          "id": "ede_to",
+          "d": "M 248 168 L 292 168",
+          "label": "超 max_wait",
+          "lx": 270,
+          "ly": 158,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "ede3",
+          "d": "M 142 198 L 142 236",
+          "label": "归零",
+          "lx": 160,
+          "ly": 217
         }
       ]
     },
@@ -505,7 +740,16 @@
           "d": "M 142 352 L 142 390",
           "label": ""
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 2
+      },
+      "codeRange": {
+        "path": "examples/deployer/prestop/prestop.py",
+        "startLine": 388,
+        "endLine": 430
+      }
     },
     "fn_mig_api_prepare": {
       "title": "migration_api.py · prepare_exit() 流程图",
@@ -701,6 +945,446 @@
           "lx": 158,
           "ly": 368
         }
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 2
+      },
+      "codeRange": {
+        "path": "motor/node_manager/api_server/migration_api.py",
+        "startLine": 142,
+        "endLine": 180
+      }
+    },
+    "fn_mig_api_inv": {
+      "title": "migration_api.py · migration_inventory() 流程图",
+      "subtitle": "POST /inventory：供 Controller 查询本机缓存剩余容量与 rank 快照",
+      "filePath": "motor/node_manager/api_server/migration_api.py",
+      "fileGroup": "migration_api.py",
+      "funcLabel": "migration_inventory()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 7
+      },
+      "codeRange": {
+        "path": "motor/node_manager/api_server/migration_api.py",
+        "startLine": 28,
+        "endLine": 68
+      },
+      "viewBox": "0 0 460 365",
+      "nodes": [
+        {
+          "id": "mi_0",
+          "x": 48,
+          "y": 12,
+          "w": 188,
+          "h": 34,
+          "title": "POST /migration/inventory",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        },
+        {
+          "id": "mi_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "to_thread(service.drain_inventory)",
+          "sub": "不阻塞管家异步主循环",
+          "color": "blue",
+          "shape": "process",
+          "switchDiag": "fn_mig_inventory"
+        },
+        {
+          "id": "mi_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 58,
+          "title": "底层库存查询成功？",
+          "sub": "_memcache_operation 异常转译",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "mi_e",
+          "x": 292,
+          "y": 144,
+          "w": 152,
+          "h": 48,
+          "title": "映射 503/500 HTTP 错误",
+          "sub": "通知总调度跳过该节点",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "mi_3",
+          "x": 48,
+          "y": 232,
+          "w": 188,
+          "h": 40,
+          "title": "返回 uid / label / ranks JSON",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "mie1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "mie2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "mie_err",
+          "d": "M 248 167 L 292 167",
+          "label": "异常",
+          "lx": 270,
+          "ly": 157,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "mie3",
+          "d": "M 142 196 L 142 232",
+          "label": "成功",
+          "lx": 160,
+          "ly": 214
+        }
+      ]
+    },
+    "fn_mig_api_trigger": {
+      "title": "migration_api.py · trigger_migration() 流程图",
+      "subtitle": "POST /trigger：路线二总调度主动触发本机定向搬迁（强校验 UID、targets、并发度）",
+      "filePath": "motor/node_manager/api_server/migration_api.py",
+      "fileGroup": "migration_api.py",
+      "funcLabel": "trigger_migration()",
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 2
+      },
+      "codeRange": {
+        "path": "motor/node_manager/api_server/migration_api.py",
+        "startLine": 69,
+        "endLine": 117
+      },
+      "viewBox": "0 0 460 440",
+      "nodes": [
+        {
+          "id": "mt_0",
+          "x": 48,
+          "y": 10,
+          "w": 188,
+          "h": 34,
+          "title": "POST /migration/trigger",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        },
+        {
+          "id": "mt_1",
+          "x": 36,
+          "y": 66,
+          "w": 212,
+          "h": 58,
+          "title": "入参 & source_uid 合法？",
+          "sub": "校验 operation_id / targets / POD_UID",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "mt_400",
+          "x": 292,
+          "y": 72,
+          "w": 152,
+          "h": 48,
+          "title": "返回 400 或 409 拒绝",
+          "sub": "非法入参或 UID 不匹配",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "mt_2",
+          "x": 26,
+          "y": 154,
+          "w": 232,
+          "h": 48,
+          "title": "to_thread(submit_directed_drain)",
+          "sub": "后台抢锁查账本并点火发车",
+          "color": "blue",
+          "shape": "process",
+          "switchDiag": "fn_mig_submit_drain"
+        },
+        {
+          "id": "mt_e",
+          "x": 292,
+          "y": 154,
+          "w": 152,
+          "h": 48,
+          "title": "捕获异常转 HTTP 错误",
+          "sub": "409 / 500 清晰反馈总调度",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "mt_3",
+          "x": 48,
+          "y": 240,
+          "w": 188,
+          "h": 42,
+          "title": "返回 200 + drain_id 回执",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "mte1",
+          "d": "M 142 44 L 142 66",
+          "label": ""
+        },
+        {
+          "id": "mte_no",
+          "d": "M 248 95 L 292 95",
+          "label": "非法/不符",
+          "lx": 270,
+          "ly": 85,
+          "kind": "error"
+        },
+        {
+          "id": "mte2",
+          "d": "M 142 124 L 142 154",
+          "label": "通过",
+          "lx": 160,
+          "ly": 139
+        },
+        {
+          "id": "mte_err",
+          "d": "M 258 178 L 292 178",
+          "label": "异常",
+          "lx": 275,
+          "ly": 168,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "mte3",
+          "d": "M 142 202 L 142 240",
+          "label": "受理",
+          "lx": 160,
+          "ly": 221
+        }
+      ]
+    },
+    "fn_mig_api_status": {
+      "title": "migration_api.py · query_migration_status() 流程图",
+      "subtitle": "POST /status：供路线二轮询底层引擎搬迁进度（含防假成功检测）",
+      "filePath": "motor/node_manager/api_server/migration_api.py",
+      "fileGroup": "migration_api.py",
+      "funcLabel": "query_migration_status()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 9
+      },
+      "codeRange": {
+        "path": "motor/node_manager/api_server/migration_api.py",
+        "startLine": 118,
+        "endLine": 126
+      },
+      "viewBox": "0 0 460 355",
+      "nodes": [
+        {
+          "id": "mq_0",
+          "x": 48,
+          "y": 12,
+          "w": 188,
+          "h": 34,
+          "title": "POST /migration/status",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        },
+        {
+          "id": "mq_1",
+          "x": 36,
+          "y": 68,
+          "w": 212,
+          "h": 58,
+          "title": "drain_id 非空字符串？",
+          "sub": "校验 JSON 与字段类型",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "mq_e",
+          "x": 292,
+          "y": 74,
+          "w": 152,
+          "h": 46,
+          "title": "返回 400 非法 drain_id",
+          "sub": "",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "mq_2",
+          "x": 26,
+          "y": 156,
+          "w": 232,
+          "h": 46,
+          "title": "to_thread(service.query_drain)",
+          "sub": "查引擎进度并拦截假成功",
+          "color": "blue",
+          "shape": "process",
+          "switchDiag": "fn_mig_query_cancel"
+        },
+        {
+          "id": "mq_3",
+          "x": 48,
+          "y": 234,
+          "w": 188,
+          "h": 40,
+          "title": "返回规范化状态字典",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "mqe1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "mqe_no",
+          "d": "M 248 97 L 292 97",
+          "label": "非法",
+          "lx": 270,
+          "ly": 87,
+          "kind": "error"
+        },
+        {
+          "id": "mqe2",
+          "d": "M 142 126 L 142 156",
+          "label": "合法",
+          "lx": 160,
+          "ly": 141
+        },
+        {
+          "id": "mqe3",
+          "d": "M 142 202 L 142 234",
+          "label": ""
+        }
+      ]
+    },
+    "fn_mig_api_cancel": {
+      "title": "migration_api.py · cancel_migration() 流程图",
+      "subtitle": "POST /cancel：超时后由总调度后台线程调用，通知本机缓存引擎中止搬运",
+      "filePath": "motor/node_manager/api_server/migration_api.py",
+      "fileGroup": "migration_api.py",
+      "funcLabel": "cancel_migration()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 9
+      },
+      "codeRange": {
+        "path": "motor/node_manager/api_server/migration_api.py",
+        "startLine": 127,
+        "endLine": 141
+      },
+      "viewBox": "0 0 460 355",
+      "nodes": [
+        {
+          "id": "mc_0",
+          "x": 48,
+          "y": 12,
+          "w": 188,
+          "h": 34,
+          "title": "POST /migration/cancel",
+          "sub": "",
+          "color": "rose",
+          "shape": "pill"
+        },
+        {
+          "id": "mc_1",
+          "x": 36,
+          "y": 68,
+          "w": 212,
+          "h": 58,
+          "title": "drain_id 合法非空？",
+          "sub": "校验请求体 JSON",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "mc_e",
+          "x": 292,
+          "y": 74,
+          "w": 152,
+          "h": 46,
+          "title": "返回 400 参数错误",
+          "sub": "",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "mc_2",
+          "x": 26,
+          "y": 156,
+          "w": 232,
+          "h": 46,
+          "title": "to_thread(service.cancel_drain)",
+          "sub": "向底层引擎发限时 5s 取消指令",
+          "color": "blue",
+          "shape": "process",
+          "switchDiag": "fn_mig_query_cancel"
+        },
+        {
+          "id": "mc_3",
+          "x": 48,
+          "y": 234,
+          "w": 188,
+          "h": 40,
+          "title": "返回取消结果回执",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "mce1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "mce_no",
+          "d": "M 248 97 L 292 97",
+          "label": "非法",
+          "lx": 270,
+          "ly": 87,
+          "kind": "error"
+        },
+        {
+          "id": "mce2",
+          "d": "M 142 126 L 142 156",
+          "label": "合法",
+          "lx": 160,
+          "ly": 141
+        },
+        {
+          "id": "mce3",
+          "d": "M 142 202 L 142 234",
+          "label": ""
+        }
       ]
     },
     "fn_mig_api_stop": {
@@ -816,7 +1500,16 @@
           "lx": 160,
           "ly": 227
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 5
+      },
+      "codeRange": {
+        "path": "motor/node_manager/api_server/migration_api.py",
+        "startLine": 182,
+        "endLine": 195
+      }
     },
     "fn_mig_prepare_local": {
       "title": "migration.py · prepare_local_exit() 流程图",
@@ -954,7 +1647,16 @@
           "d": "M 142 276 L 142 310",
           "label": ""
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 3
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "startLine": 199,
+        "endLine": 213
+      }
     },
     "fn_mig_get_or_submit": {
       "title": "migration.py · _get_or_submit_exit() 流程图",
@@ -1170,7 +1872,16 @@
           "lx": 160,
           "ly": 426
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 4
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "startLine": 214,
+        "endLine": 259
+      }
     },
     "fn_mig_submit_drain": {
       "title": "migration.py · submit_directed_drain() 流程图",
@@ -1349,6 +2060,120 @@
           "d": "M 142 334 L 142 366",
           "label": ""
         }
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 8
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "startLine": 120,
+        "endLine": 188
+      }
+    },
+    "fn_mig_guard": {
+      "title": "migration.py · submission_guard() & _create_record()",
+      "subtitle": "文件锁防 preStop/故障重构/重启并发撞车；O_EXCL 原子创建意向账本防覆盖",
+      "filePath": "motor/node_manager/core/services/memcache/migration.py",
+      "fileGroup": "migration.py",
+      "funcLabel": "submission_guard()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 8
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "startLine": 42,
+        "endLine": 95
+      },
+      "viewBox": "0 0 460 390",
+      "nodes": [
+        {
+          "id": "mg_0",
+          "x": 42,
+          "y": 12,
+          "w": 200,
+          "h": 34,
+          "title": "进入 submission_guard(deadline)",
+          "sub": "",
+          "color": "amber",
+          "shape": "pill",
+          "jumpCue": 22
+        },
+        {
+          "id": "mg_1",
+          "x": 36,
+          "y": 68,
+          "w": 212,
+          "h": 58,
+          "title": "成功抢占跨进程文件锁？",
+          "sub": "轮询直至 deadline 超时",
+          "color": "amber",
+          "shape": "diamond",
+          "jumpCue": 22
+        },
+        {
+          "id": "mg_e",
+          "x": 292,
+          "y": 74,
+          "w": 152,
+          "h": 48,
+          "title": "超时抛 TimeoutError",
+          "sub": "防死锁无限等待",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 22
+        },
+        {
+          "id": "mg_2",
+          "x": 26,
+          "y": 156,
+          "w": 232,
+          "h": 48,
+          "title": "_create_record() O_EXCL 原子建档",
+          "sub": "写入 intent + fsync 确保持久化",
+          "color": "blue",
+          "shape": "process",
+          "jumpCue": 22
+        },
+        {
+          "id": "mg_3",
+          "x": 48,
+          "y": 238,
+          "w": 188,
+          "h": 40,
+          "title": "退出上下文自动释放锁",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "mge1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "mge_to",
+          "d": "M 248 97 L 292 97",
+          "label": "超时",
+          "lx": 270,
+          "ly": 87,
+          "kind": "error"
+        },
+        {
+          "id": "mge2",
+          "d": "M 142 126 L 142 156",
+          "label": "持锁",
+          "lx": 160,
+          "ly": 141
+        },
+        {
+          "id": "mge3",
+          "d": "M 142 204 L 142 238",
+          "label": ""
+        }
       ]
     },
     "fn_mig_inventory": {
@@ -1502,7 +2327,16 @@
           "lx": 160,
           "ly": 294
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 7
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "startLine": 96,
+        "endLine": 119
+      }
     },
     "fn_mig_start_drain": {
       "title": "migration.py · start_drain() 流程图",
@@ -1615,7 +2449,16 @@
           "lx": 160,
           "ly": 219
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 8
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "startLine": 271,
+        "endLine": 301
+      }
     },
     "fn_mig_query_cancel": {
       "title": "migration.py · query_drain() & cancel_drain()",
@@ -1730,6 +2573,225 @@
           "ly": 274,
           "dashed": true,
           "kind": "error"
+        }
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 9
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "startLine": 302,
+        "endLine": 356
+      }
+    },
+    "fn_mig_reject": {
+      "title": "migration.py · _exit_receipt_or_reject() 流程图",
+      "subtitle": "选址失败或未排空时，锁内二次查账本，未发车则写 exit_rejected 不可逆冻结态",
+      "filePath": "motor/node_manager/core/services/memcache/migration.py",
+      "fileGroup": "migration.py",
+      "funcLabel": "_exit_receipt_or_reject()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 6
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/migration.py",
+        "startLine": 260,
+        "endLine": 270
+      },
+      "viewBox": "0 0 460 370",
+      "nodes": [
+        {
+          "id": "mr_0",
+          "x": 36,
+          "y": 12,
+          "w": 212,
+          "h": 34,
+          "title": "进入 _exit_receipt_or_reject()",
+          "sub": "",
+          "color": "rose",
+          "shape": "pill",
+          "jumpCue": 42
+        },
+        {
+          "id": "mr_1",
+          "x": 36,
+          "y": 68,
+          "w": 212,
+          "h": 58,
+          "title": "锁内发现账本已有发车回执？",
+          "sub": "防并发线程刚抢先提交",
+          "color": "amber",
+          "shape": "diamond",
+          "jumpCue": 42
+        },
+        {
+          "id": "mr_ok",
+          "x": 292,
+          "y": 74,
+          "w": 152,
+          "h": 46,
+          "title": "直接复用已确认回执",
+          "sub": "不覆盖已发车记录",
+          "color": "emerald",
+          "shape": "pill",
+          "jumpCue": 42
+        },
+        {
+          "id": "mr_2",
+          "x": 26,
+          "y": 158,
+          "w": 232,
+          "h": 48,
+          "title": "写入 {exit_rejected: reason}",
+          "sub": "彻底冻结该退出容器状态",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 42
+        },
+        {
+          "id": "mr_3",
+          "x": 48,
+          "y": 238,
+          "w": 188,
+          "h": 40,
+          "title": "抛出 DrainNotStarted 拒单",
+          "sub": "",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 42
+        }
+      ],
+      "edges": [
+        {
+          "id": "mre1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "mre_hit",
+          "d": "M 248 97 L 292 97",
+          "label": "已发车",
+          "lx": 270,
+          "ly": 87,
+          "kind": "no"
+        },
+        {
+          "id": "mre2",
+          "d": "M 142 126 L 142 158",
+          "label": "无记录",
+          "lx": 168,
+          "ly": 142
+        },
+        {
+          "id": "mre3",
+          "d": "M 142 206 L 142 238",
+          "label": ""
+        }
+      ]
+    },
+    "fn_cli_ctrl_plan": {
+      "title": "controller_api_client.py · plan_provider_exit()",
+      "subtitle": "NodeManager 侧 HTTP 客户端：携带源节点载荷呼叫总调度 /controller/plan-exit",
+      "filePath": "motor/node_manager/api_client/controller_api_client.py",
+      "fileGroup": "controller_api_client.py",
+      "funcLabel": "plan_provider_exit()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 4
+      },
+      "codeRange": {
+        "path": "motor/node_manager/api_client/controller_api_client.py",
+        "startLine": 125,
+        "endLine": 138
+      },
+      "viewBox": "0 0 460 345",
+      "nodes": [
+        {
+          "id": "cc1_0",
+          "x": 42,
+          "y": 12,
+          "w": 200,
+          "h": 34,
+          "title": "进入 plan_provider_exit()",
+          "sub": "",
+          "color": "sky",
+          "shape": "pill",
+          "jumpCue": 12
+        },
+        {
+          "id": "cc1_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "POST /controller/plan-exit",
+          "sub": "带 source_uid / source_ip / timeout",
+          "color": "blue",
+          "shape": "process",
+          "switchDiag": "fn_ctrl_api_plan"
+        },
+        {
+          "id": "cc1_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 56,
+          "title": "总调度返回 200 选址方案？",
+          "sub": "检查 HTTP 状态与响应体",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "cc1_e",
+          "x": 292,
+          "y": 142,
+          "w": 152,
+          "h": 48,
+          "title": "网络错或 409 上抛异常",
+          "sub": "交管家走冻结拒单",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "cc1_3",
+          "x": 48,
+          "y": 228,
+          "w": 188,
+          "h": 38,
+          "title": "返回安全新家计划字典",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "cc1e1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "cc1e2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "cc1e_no",
+          "d": "M 248 166 L 292 166",
+          "label": "失败",
+          "lx": 270,
+          "ly": 156,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "cc1e3",
+          "d": "M 142 194 L 142 228",
+          "label": "成功",
+          "lx": 160,
+          "ly": 211
         }
       ]
     },
@@ -1875,7 +2937,16 @@
           "lx": 160,
           "ly": 228
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 4
+      },
+      "codeRange": {
+        "path": "motor/controller/api_server/controller_api.py",
+        "startLine": 696,
+        "endLine": 735
+      }
     },
     "fn_kv_svc_plan": {
       "title": "kv_migration_service.py · plan_provider_exit()",
@@ -2049,6 +3120,324 @@
           "lx": 182,
           "ly": 349
         }
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "startLine": 245,
+        "endLine": 295
+      }
+    },
+    "fn_kv_svc_cross": {
+      "title": "kv_migration_service.py · cross_instance_targets()",
+      "subtitle": "扫描集群活跃实例，通过 _compatible_peer_members() 筛出角色/拓扑兼容的跨实例目标",
+      "filePath": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "fileGroup": "kv_migration_service.py",
+      "funcLabel": "cross_instance_targets()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "startLine": 216,
+        "endLine": 244
+      },
+      "viewBox": "0 0 460 365",
+      "nodes": [
+        {
+          "id": "cx_0",
+          "x": 40,
+          "y": 12,
+          "w": 204,
+          "h": 34,
+          "title": "进入 cross_instance_targets()",
+          "sub": "",
+          "color": "blue",
+          "shape": "pill",
+          "jumpCue": 16
+        },
+        {
+          "id": "cx_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "遍历集群全部 active instances",
+          "sub": "跳过源实例自身与排除 IP",
+          "color": "blue",
+          "shape": "process",
+          "jumpCue": 16
+        },
+        {
+          "id": "cx_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 58,
+          "title": "角色/并行配置兼容？",
+          "sub": "_compatible_peer_members() 核对",
+          "color": "amber",
+          "shape": "diamond",
+          "jumpCue": 16
+        },
+        {
+          "id": "cx_e",
+          "x": 292,
+          "y": 144,
+          "w": 152,
+          "h": 46,
+          "title": "跳过不兼容实例",
+          "sub": "角色或拓扑不匹配",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "cx_3",
+          "x": 48,
+          "y": 232,
+          "w": 188,
+          "h": 40,
+          "title": "汇总返回跨实例候选节点",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill",
+          "jumpCue": 16
+        }
+      ],
+      "edges": [
+        {
+          "id": "cxe1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "cxe2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "cxe_no",
+          "d": "M 248 167 L 292 167",
+          "label": "不兼容",
+          "lx": 270,
+          "ly": 157,
+          "kind": "no"
+        },
+        {
+          "id": "cxe3",
+          "d": "M 142 196 L 142 232",
+          "label": "兼容",
+          "lx": 160,
+          "ly": 214
+        }
+      ]
+    },
+    "fn_kv_svc_select": {
+      "title": "kv_migration_service.py · _select_targets() 流程图",
+      "subtitle": "先查源节点库存，再并发/限时查候选节点余量，筛出同 pool 且 rank 不冲突的安全目标",
+      "filePath": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "fileGroup": "kv_migration_service.py",
+      "funcLabel": "_select_targets()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 6
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "startLine": 36,
+        "endLine": 80
+      },
+      "viewBox": "0 0 460 400",
+      "nodes": [
+        {
+          "id": "sel_0",
+          "x": 46,
+          "y": 12,
+          "w": 192,
+          "h": 34,
+          "title": "进入 _select_targets()",
+          "sub": "",
+          "color": "blue",
+          "shape": "pill"
+        },
+        {
+          "id": "sel_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "_provider_inventory(source)",
+          "sub": "查源节点 uid / label / pool / ranks",
+          "color": "blue",
+          "shape": "process"
+        },
+        {
+          "id": "sel_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 58,
+          "title": "候选与源同 pool 且无 rank 冲突？",
+          "sub": "逐个查候选节点余量并过滤",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "sel_e",
+          "x": 292,
+          "y": 144,
+          "w": 152,
+          "h": 48,
+          "title": "跳过不兼容或失联候选",
+          "sub": "单节点查询失败不中断全局",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "sel_3",
+          "x": 44,
+          "y": 234,
+          "w": 196,
+          "h": 42,
+          "title": "返回 (before, allowed 目标字典)",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "sele1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "sele2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "sele_no",
+          "d": "M 248 167 L 292 167",
+          "label": "跳过",
+          "lx": 270,
+          "ly": 157,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "sele3",
+          "d": "M 142 196 L 142 234",
+          "label": "合格",
+          "lx": 160,
+          "ly": 215
+        }
+      ]
+    },
+    "fn_kv_svc_elig": {
+      "title": "kv_migration_service.py · _eligible_recovery_targets()",
+      "subtitle": "路线二挑选健康目标池：过滤故障实例自身、排除异常/降级实例，仅保留健康存活成员",
+      "filePath": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "fileGroup": "kv_migration_service.py",
+      "funcLabel": "_eligible_recovery_targets()",
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 1
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "startLine": 142,
+        "endLine": 167
+      },
+      "viewBox": "0 0 460 365",
+      "nodes": [
+        {
+          "id": "el_0",
+          "x": 32,
+          "y": 12,
+          "w": 220,
+          "h": 34,
+          "title": "进入 _eligible_recovery_targets()",
+          "sub": "",
+          "color": "purple",
+          "shape": "pill"
+        },
+        {
+          "id": "el_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "调 cross_instance_targets() 初筛",
+          "sub": "排除故障实例所有成员 IP",
+          "color": "blue",
+          "shape": "process",
+          "switchDiag": "fn_kv_svc_cross"
+        },
+        {
+          "id": "el_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 58,
+          "title": "所属实例故障级别为健康？",
+          "sub": "查 FaultManager 实时健康态",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "el_e",
+          "x": 292,
+          "y": 144,
+          "w": 152,
+          "h": 46,
+          "title": "剔除不健康/隔离实例",
+          "sub": "防把缓存搬进另一台病机",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "el_3",
+          "x": 48,
+          "y": 232,
+          "w": 188,
+          "h": 40,
+          "title": "返回健康恢复目标集合",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ele1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "ele2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "ele_no",
+          "d": "M 248 167 L 292 167",
+          "label": "异常",
+          "lx": 270,
+          "ly": 157,
+          "kind": "error"
+        },
+        {
+          "id": "ele3",
+          "d": "M 142 196 L 142 232",
+          "label": "健康",
+          "lx": 160,
+          "ly": 214
+        }
       ]
     },
     "fn_kv_svc_evac": {
@@ -2056,7 +3445,7 @@
       "subtitle": "ThreadPoolExecutor 并发撤离（到点 shutdown wait=False）→ 单节点 recheck_targets 二次复核 → 轮询搬运",
       "filePath": "motor/controller/fault_tolerance/kv_migration_service.py",
       "fileGroup": "kv_migration_service.py",
-      "funcLabel": "evacuate_instance/provider()",
+      "funcLabel": "evacuate_instance()",
       "viewBox": "0 0 460 480",
       "callChain": [
         {
@@ -2223,6 +3612,139 @@
           "d": "M 142 346 L 142 376",
           "label": ""
         }
+      ],
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 1
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "startLine": 168,
+        "endLine": 215
+      }
+    },
+    "fn_kv_svc_evac_prov": {
+      "title": "kv_migration_service.py · evacuate_provider() 流程图",
+      "subtitle": "单槽位抢运：选址 → recheck_targets 二次复核踢掉刚挂节点 → 复用 run_directed_drain 搬运",
+      "filePath": "motor/controller/fault_tolerance/kv_migration_service.py",
+      "fileGroup": "kv_migration_service.py",
+      "funcLabel": "evacuate_provider()",
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 2
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "startLine": 81,
+        "endLine": 121
+      },
+      "viewBox": "0 0 460 430",
+      "nodes": [
+        {
+          "id": "ep_0",
+          "x": 46,
+          "y": 10,
+          "w": 192,
+          "h": 34,
+          "title": "进入 evacuate_provider()",
+          "sub": "",
+          "color": "purple",
+          "shape": "pill",
+          "jumpCue": 29
+        },
+        {
+          "id": "ep_1",
+          "x": 26,
+          "y": 66,
+          "w": 232,
+          "h": 46,
+          "title": "_select_targets + recheck_targets",
+          "sub": "二次复核剔除中途刚掉线的目标",
+          "color": "blue",
+          "shape": "process",
+          "jumpCue": 29
+        },
+        {
+          "id": "ep_2",
+          "x": 36,
+          "y": 136,
+          "w": 212,
+          "h": 58,
+          "title": "复核后还有可用目标？",
+          "sub": "if not allowed",
+          "color": "amber",
+          "shape": "diamond",
+          "jumpCue": 29
+        },
+        {
+          "id": "ep_e",
+          "x": 292,
+          "y": 142,
+          "w": 152,
+          "h": 46,
+          "title": "抛 ValueError 无目标",
+          "sub": "隔离单点失败",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 29
+        },
+        {
+          "id": "ep_3",
+          "x": 26,
+          "y": 224,
+          "w": 232,
+          "h": 48,
+          "title": "调 run_directed_drain() 搬运",
+          "sub": "trigger / status / cancel 全托管",
+          "color": "emerald",
+          "shape": "process",
+          "jumpCue": 29,
+          "switchDiag": "fn_util_drain"
+        },
+        {
+          "id": "ep_4",
+          "x": 52,
+          "y": 304,
+          "w": 180,
+          "h": 38,
+          "title": "返回搬迁终态结果",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill",
+          "jumpCue": 29
+        }
+      ],
+      "edges": [
+        {
+          "id": "epe1",
+          "d": "M 142 44 L 142 66",
+          "label": ""
+        },
+        {
+          "id": "epe2",
+          "d": "M 142 112 L 142 136",
+          "label": ""
+        },
+        {
+          "id": "epe_no",
+          "d": "M 248 165 L 292 165",
+          "label": "为空",
+          "lx": 270,
+          "ly": 155,
+          "kind": "error"
+        },
+        {
+          "id": "epe3",
+          "d": "M 142 194 L 142 224",
+          "label": "有目标",
+          "lx": 168,
+          "ly": 209
+        },
+        {
+          "id": "epe4",
+          "d": "M 142 272 L 142 304",
+          "label": ""
+        }
       ]
     },
     "fn_kv_svc_stop409": {
@@ -2360,7 +3882,16 @@
           "dashed": true,
           "kind": "error"
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 4
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/kv_migration_service.py",
+        "startLine": 122,
+        "endLine": 141
+      }
     },
     "fn_scale_in_resolve": {
       "title": "scale_in_migration.py · ScaleInIngress.resolve()",
@@ -2517,6 +4048,223 @@
           "lx": 160,
           "ly": 292
         }
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/scale_in_migration.py",
+        "startLine": 37,
+        "endLine": 116
+      }
+    },
+    "fn_scale_in_survivors": {
+      "title": "scale_in_migration.py · _survivors() 流程图",
+      "subtitle": "读取 K8s 控制器期望副本数与 Pod 列表，精确区分确定留存节点与缩容未落定态",
+      "filePath": "motor/controller/fault_tolerance/scale_in_migration.py",
+      "fileGroup": "scale_in_migration.py",
+      "funcLabel": "_survivors()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/scale_in_migration.py",
+        "startLine": 117,
+        "endLine": 219
+      },
+      "viewBox": "0 0 460 400",
+      "nodes": [
+        {
+          "id": "sv_0",
+          "x": 52,
+          "y": 12,
+          "w": 180,
+          "h": 34,
+          "title": "进入 _survivors(read, ns, uid)",
+          "sub": "",
+          "color": "purple",
+          "shape": "pill",
+          "jumpCue": 19
+        },
+        {
+          "id": "sv_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "查源 Pod 归属的 K8s 控制器",
+          "sub": "_controller_ref() 追溯 RS / STS",
+          "color": "blue",
+          "shape": "process",
+          "jumpCue": 19
+        },
+        {
+          "id": "sv_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 58,
+          "title": "Pod 存活且未标 Terminating？",
+          "sub": "对比期望副本数与删除时间戳",
+          "color": "amber",
+          "shape": "diamond",
+          "jumpCue": 19
+        },
+        {
+          "id": "sv_e",
+          "x": 292,
+          "y": 144,
+          "w": 152,
+          "h": 48,
+          "title": "标记待删或 unsettled=True",
+          "sub": "剔出安全名单 / 触发重试",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 20
+        },
+        {
+          "id": "sv_3",
+          "x": 44,
+          "y": 234,
+          "w": 196,
+          "h": 42,
+          "title": "返回 (retained 集合, unsettled)",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill",
+          "jumpCue": 20
+        }
+      ],
+      "edges": [
+        {
+          "id": "sve1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "sve2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "sve_no",
+          "d": "M 248 167 L 292 167",
+          "label": "待删/未定",
+          "lx": 270,
+          "ly": 157,
+          "kind": "error"
+        },
+        {
+          "id": "sve3",
+          "d": "M 142 196 L 142 234",
+          "label": "留存",
+          "lx": 160,
+          "ly": 215
+        }
+      ]
+    },
+    "fn_scale_in_reader": {
+      "title": "scale_in_migration.py · _cluster_reader() 流程图",
+      "subtitle": "读取 Pod 内 ServiceAccount Token & CA 证书，构造带 deadline 限时的 K8s API 只读连接",
+      "filePath": "motor/controller/fault_tolerance/scale_in_migration.py",
+      "fileGroup": "scale_in_migration.py",
+      "funcLabel": "_cluster_reader()",
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/scale_in_migration.py",
+        "startLine": 220,
+        "endLine": 260
+      },
+      "viewBox": "0 0 460 365",
+      "nodes": [
+        {
+          "id": "cr_0",
+          "x": 46,
+          "y": 12,
+          "w": 192,
+          "h": 34,
+          "title": "进入 _cluster_reader(deadline)",
+          "sub": "",
+          "color": "purple",
+          "shape": "pill"
+        },
+        {
+          "id": "cr_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "读取 K8s SA Token / Namespace / CA",
+          "sub": "加载集群内认证凭据",
+          "color": "blue",
+          "shape": "process"
+        },
+        {
+          "id": "cr_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 58,
+          "title": "凭据完整且未超 deadline？",
+          "sub": "防非 K8s 环境或超时挂死",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "cr_e",
+          "x": 292,
+          "y": 144,
+          "w": 152,
+          "h": 48,
+          "title": "凭据缺失或超时报错",
+          "sub": "交上层安全处理",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "cr_3",
+          "x": 44,
+          "y": 232,
+          "w": 196,
+          "h": 40,
+          "title": "yield (read 回调, namespace)",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "cre_1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "cre_2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "cre_no",
+          "d": "M 248 167 L 292 167",
+          "label": "异常",
+          "lx": 270,
+          "ly": 157,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "cre_3",
+          "d": "M 142 196 L 142 232",
+          "label": "就绪",
+          "lx": 160,
+          "ly": 214
+        }
       ]
     },
     "fn_scale_in_k8s": {
@@ -2660,6 +4408,116 @@
           "lx": 172,
           "ly": 287
         }
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 5
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/scale_in_migration.py",
+        "startLine": 261,
+        "endLine": 274
+      }
+    },
+    "fn_fault_mgr_lvl": {
+      "title": "fault_manager.py · get_instance_fault_level()",
+      "subtitle": "向路线二 _eligible_recovery_targets() 暴露实例级故障状态，剔除带病候选节点",
+      "filePath": "motor/controller/fault_tolerance/fault_manager.py",
+      "fileGroup": "fault_manager.py",
+      "funcLabel": "get_instance_fault_level()",
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 0
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/fault_manager.py",
+        "startLine": 335,
+        "endLine": 350
+      },
+      "viewBox": "0 0 460 340",
+      "nodes": [
+        {
+          "id": "fm_0",
+          "x": 38,
+          "y": 12,
+          "w": 208,
+          "h": 34,
+          "title": "进入 get_instance_fault_level()",
+          "sub": "",
+          "color": "purple",
+          "shape": "pill"
+        },
+        {
+          "id": "fm_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "加锁查询实例最新故障快照",
+          "sub": "读取 FaultManager 内部状态表",
+          "color": "blue",
+          "shape": "process"
+        },
+        {
+          "id": "fm_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 56,
+          "title": "存在未恢复故障记录？",
+          "sub": "判断是否健康可接收 KV",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "fm_e",
+          "x": 292,
+          "y": 142,
+          "w": 152,
+          "h": 48,
+          "title": "返回非健康故障等级",
+          "sub": "禁止作为缓存新家",
+          "color": "rose",
+          "shape": "error"
+        },
+        {
+          "id": "fm_3",
+          "x": 48,
+          "y": 226,
+          "w": 188,
+          "h": 38,
+          "title": "返回 HEALTHY，允许接收缓存",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "fme1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "fme2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "fme_no",
+          "d": "M 248 166 L 292 166",
+          "label": "有故障",
+          "lx": 270,
+          "ly": 156,
+          "kind": "error"
+        },
+        {
+          "id": "fme3",
+          "d": "M 142 194 L 142 226",
+          "label": "健康",
+          "lx": 160,
+          "ly": 210
+        }
       ]
     },
     "fn_fault_reconfig": {
@@ -2768,7 +4626,16 @@
           "d": "M 142 210 L 142 246",
           "label": ""
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 0
+      },
+      "codeRange": {
+        "path": "motor/controller/fault_tolerance/strategy/reconfiguration.py",
+        "startLine": 47,
+        "endLine": 65
+      }
     },
     "fn_fault_recovery": {
       "title": "recovery_service.py · terminate_instance_for_recovery()",
@@ -2904,6 +4771,120 @@
           "d": "M 142 282 L 142 316",
           "label": ""
         }
+      ],
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 3
+      },
+      "codeRange": {
+        "path": "motor/controller/core/recovery_service.py",
+        "startLine": 38,
+        "endLine": 75
+      }
+    },
+    "fn_cli_nm_mig": {
+      "title": "node_manager_api_client.py · migration_request()",
+      "subtitle": "Controller 侧统一客户端：封装向 NodeManager 发 inventory / trigger / status / cancel / stop",
+      "filePath": "motor/controller/api_client/node_manager_api_client.py",
+      "fileGroup": "node_manager_api_client.py",
+      "funcLabel": "migration_request()",
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 4
+      },
+      "codeRange": {
+        "path": "motor/controller/api_client/node_manager_api_client.py",
+        "startLine": 40,
+        "endLine": 58
+      },
+      "viewBox": "0 0 460 345",
+      "nodes": [
+        {
+          "id": "nmc_0",
+          "x": 42,
+          "y": 12,
+          "w": 200,
+          "h": 34,
+          "title": "进入 migration_request(action)",
+          "sub": "",
+          "color": "teal",
+          "shape": "pill",
+          "jumpCue": 30
+        },
+        {
+          "id": "nmc_1",
+          "x": 26,
+          "y": 68,
+          "w": 232,
+          "h": 46,
+          "title": "POST /node-manager/migration/{action}",
+          "sub": "统一透传管理面 TLS 与限时 timeout",
+          "color": "blue",
+          "shape": "process",
+          "switchDiag": "fn_mig_api_stop"
+        },
+        {
+          "id": "nmc_2",
+          "x": 36,
+          "y": 138,
+          "w": 212,
+          "h": 56,
+          "title": "节点管家正常响应？",
+          "sub": "status_code == 200",
+          "color": "amber",
+          "shape": "diamond"
+        },
+        {
+          "id": "nmc_e",
+          "x": 292,
+          "y": 142,
+          "w": 152,
+          "h": 48,
+          "title": "抛 HTTPError 保留 response",
+          "sub": "供上层读取 409 与新 UID",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 30
+        },
+        {
+          "id": "nmc_3",
+          "x": 48,
+          "y": 228,
+          "w": 188,
+          "h": 38,
+          "title": "返回 JSON 结果给总调度",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill"
+        }
+      ],
+      "edges": [
+        {
+          "id": "nmce1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "nmce2",
+          "d": "M 142 114 L 142 138",
+          "label": ""
+        },
+        {
+          "id": "nmce_no",
+          "d": "M 248 166 L 292 166",
+          "label": "409/错",
+          "lx": 270,
+          "ly": 156,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "nmce3",
+          "d": "M 142 194 L 142 228",
+          "label": "200",
+          "lx": 160,
+          "ly": 211
+        }
       ]
     },
     "fn_cfg_controller": {
@@ -3033,7 +5014,16 @@
           "lx": 160,
           "ly": 258
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 0
+      },
+      "codeRange": {
+        "path": "motor/config/controller.py",
+        "startLine": 190,
+        "endLine": 490
+      }
     },
     "fn_cfg_nm_api": {
       "title": "node_manager_api.py · 迁移路由装配流程",
@@ -3140,6 +5130,121 @@
           "d": "M 142 214 L 142 248",
           "label": ""
         }
+      ],
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 1
+      },
+      "codeRange": {
+        "path": "motor/node_manager/api_server/node_manager_api.py",
+        "startLine": 588,
+        "endLine": 605
+      }
+    },
+    "fn_lc_rank": {
+      "title": "lifecycle.py · _live_storage_rank() 流程图",
+      "subtitle": "校验独立缓存存储子进程存活并读取其 rank 文件，供 drain_inventory 防重启换壳",
+      "filePath": "motor/node_manager/core/services/memcache/lifecycle.py",
+      "fileGroup": "lifecycle.py",
+      "funcLabel": "_live_storage_rank()",
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 2
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/lifecycle.py",
+        "startLine": 35,
+        "endLine": 127
+      },
+      "viewBox": "0 0 460 365",
+      "nodes": [
+        {
+          "id": "lr_0",
+          "x": 46,
+          "y": 12,
+          "w": 192,
+          "h": 34,
+          "title": "进入 _live_storage_rank()",
+          "sub": "",
+          "color": "rose",
+          "shape": "pill",
+          "jumpCue": 23
+        },
+        {
+          "id": "lr_1",
+          "x": 36,
+          "y": 68,
+          "w": 212,
+          "h": 58,
+          "title": "独立存储子进程仍存活？",
+          "sub": "process.poll() is None",
+          "color": "amber",
+          "shape": "diamond",
+          "jumpCue": 23
+        },
+        {
+          "id": "lr_e",
+          "x": 292,
+          "y": 74,
+          "w": 152,
+          "h": 48,
+          "title": "进程已退/无 rank 抛错",
+          "sub": "阻止误搬不存在的缓存",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 23
+        },
+        {
+          "id": "lr_2",
+          "x": 26,
+          "y": 156,
+          "w": 232,
+          "h": 46,
+          "title": "读取独立临时目录下的 rank 文件",
+          "sub": "解析合法非负整数 rank",
+          "color": "blue",
+          "shape": "process",
+          "jumpCue": 23
+        },
+        {
+          "id": "lr_3",
+          "x": 48,
+          "y": 234,
+          "w": 188,
+          "h": 40,
+          "title": "返回 (process, rank) 元组",
+          "sub": "",
+          "color": "emerald",
+          "shape": "pill",
+          "jumpCue": 23
+        }
+      ],
+      "edges": [
+        {
+          "id": "lre1",
+          "d": "M 142 46 L 142 68",
+          "label": ""
+        },
+        {
+          "id": "lre_no",
+          "d": "M 248 97 L 292 97",
+          "label": "已退",
+          "lx": 270,
+          "ly": 87,
+          "kind": "error"
+        },
+        {
+          "id": "lre2",
+          "d": "M 142 126 L 142 156",
+          "label": "存活",
+          "lx": 160,
+          "ly": 141
+        },
+        {
+          "id": "lre3",
+          "d": "M 142 202 L 142 234",
+          "label": ""
+        }
       ]
     },
     "fn_cfg_lifecycle": {
@@ -3147,7 +5252,7 @@
       "subtitle": "分离存储与客户端配置写入 node_label → 抢 submission_guard 锁建独立临时目录拉起 LocalService",
       "filePath": "motor/node_manager/core/services/memcache/lifecycle.py",
       "fileGroup": "lifecycle.py",
-      "funcLabel": "标签写入 & 加锁拉起",
+      "funcLabel": "_prepare_drain_label() & 启动",
       "viewBox": "0 0 460 445",
       "callChain": [
         {
@@ -3286,7 +5391,16 @@
           "lx": 160,
           "ly": 314
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_config",
+        "stepIdx": 3
+      },
+      "codeRange": {
+        "path": "motor/node_manager/core/services/memcache/lifecycle.py",
+        "startLine": 128,
+        "endLine": 290
+      }
     },
     "fn_util_drain": {
       "title": "kv_migration.py · run_directed_drain() 状态机",
@@ -3454,7 +5568,16 @@
           "ly": 260,
           "kind": "error"
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 9
+      },
+      "codeRange": {
+        "path": "motor/common/utils/kv_migration.py",
+        "startLine": 22,
+        "endLine": 65
+      }
     },
     "eng_state_machine": {
       "title": "专题 · KV 迁移与硬盘账本状态机",
@@ -3621,7 +5744,11 @@
           "dashed": true,
           "kind": "error"
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 9
+      }
     },
     "eng_concurrency": {
       "title": "专题 · MindIE-Motor 四大并发竞态与防护锁",
@@ -3756,7 +5883,11 @@
           "lx": 230,
           "ly": 350
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route2",
+        "stepIdx": 5
+      }
     },
     "eng_budget": {
       "title": "专题 · 30s 单调时钟预算瀑布图",
@@ -3879,7 +6010,11 @@
           "ly": 335,
           "dashed": true
         }
-      ]
+      ],
+      "seqRef": {
+        "seqId": "seq_route1",
+        "stepIdx": 6
+      }
     }
   },
   "voice": {

@@ -3337,7 +3337,10 @@
               );
               chip.onclick = () => {
                 if (!state.selfReadMode) pauseWalkthroughForExplore("切换右栏文件流程图");
-                state.wtManualDiagramId = g.ids.includes(liveDiagId) ? liveDiagId : g.ids[0];
+                const nextId = g.ids.includes(liveDiagId) ? liveDiagId : g.ids[0];
+                state.wtManualDiagramId = nextId;
+                state.wtManualSeqId = "";
+                state.wtManualSeqStepIdx = -1;
                 state.wtLastDiagKey = "";
                 renderWalkthroughDiagram();
               };
@@ -3362,10 +3365,16 @@
                 chip.style.color = activePal.color;
                 chip.style.background = activePal.soft;
               }
-              chip.title = `${map[k].title || k}（只切右栏流程图，不跳代码）`;
+              chip.title = `${map[k].title || k}${state.selfReadMode ? "（自阅读模式下点击直跳对应函数代码与时序图）" : "（只切右栏流程图与时序图，不跳代码）"}`;
               chip.onclick = () => {
+                if (state.selfReadMode && map[k]?.codeRange?.path) {
+                  jumpSelfReadToDiagram(k);
+                  return;
+                }
                 if (!state.selfReadMode) pauseWalkthroughForExplore("查看其他函数流程图");
                 state.wtManualDiagramId = k;
+                state.wtManualSeqId = "";
+                state.wtManualSeqStepIdx = -1;
                 state.wtLastDiagKey = "";
                 renderWalkthroughDiagram();
               };
@@ -3440,7 +3449,11 @@
       const ccBar = $("wtCallChainBar");
       if (seqPanel && seqKeys.length > 0) {
         if (ccBar) { ccBar.classList.remove("show"); ccBar.innerHTML = ""; }
-        const liveRef = dStep?.seqRef || curCue?.seqRef || diag?.seqRef || { seqId: seqKeys[0], stepIdx: 0 };
+        // When user selected a specific diagram/function, prefer THAT diagram's own seqRef so the Sequence Diagram ALWAYS jumps in sync!
+        const liveRef =
+          (state.wtManualDiagramId && diag?.seqRef)
+            ? diag.seqRef
+            : (dStep?.seqRef || curCue?.seqRef || diag?.seqRef || { seqId: seqKeys[0], stepIdx: 0 });
         const activeSeqId = (state.wtManualSeqId && seqMap[state.wtManualSeqId]) ? state.wtManualSeqId : (seqMap[liveRef.seqId] ? liveRef.seqId : seqKeys[0]);
         const seq = seqMap[activeSeqId];
         const isLiveSeq = activeSeqId === liveRef.seqId;
@@ -3805,9 +3818,7 @@
               return;
             }
             if (sw && state.walkthrough?.diagrams?.[sw]) {
-              state.wtManualDiagramId = sw;
-              state.wtLastDiagKey = "";
-              renderWalkthroughDiagram();
+              jumpSelfReadToDiagram(sw);
               return;
             }
             return;
@@ -3815,6 +3826,8 @@
           if (sw && state.walkthrough?.diagrams?.[sw]) {
             pauseWalkthroughForExplore("查看关联函数流程图");
             state.wtManualDiagramId = sw;
+            state.wtManualSeqId = "";
+            state.wtManualSeqStepIdx = -1;
             state.wtLastDiagKey = "";
             renderWalkthroughDiagram();
             return;
@@ -3888,6 +3901,24 @@
       setStatus(`📖 自阅读跳转 · ${cue.anchor?.path || ""}:L${state.srCenterLine} · ${cue.stepTitle || cue.label}`);
     }
 
+    function jumpSelfReadToDiagram(diagId) {
+      const diag = state.walkthrough?.diagrams?.[diagId];
+      if (!diag) return;
+      state.wtManualDiagramId = diagId;
+      state.wtManualSeqId = "";
+      state.wtManualSeqStepIdx = -1;
+      const cr = diag.codeRange;
+      if (cr && cr.path) {
+        state.srMatchedFile = true;
+        state.srCenterLine = Number(cr.startLine || 1);
+        state.srSuppressScrollUntil = Date.now() + 450;
+        focusDiffAnchor({ path: cr.path, startLine: cr.startLine, endLine: cr.endLine || cr.startLine }, true);
+      }
+      state.wtLastDiagKey = "";
+      renderWalkthroughDiagram();
+      setStatus(`📖 自阅读跳转 · ${diag.title || diagId}`);
+    }
+
     function resolveDiagramLinkForFile(filePath) {
       const p = String(filePath || "").toLowerCase();
       const wt = state.walkthrough;
@@ -3901,8 +3932,20 @@
           isCore: true,
           cueIdx: exactIdx,
           diagramId: c.diagramId || "",
-          seqId: c.seqRef?.seqId || "",
-          stepIdx: typeof c.seqRef?.stepIdx === "number" ? c.seqRef.stepIdx : 0,
+          seqId: c.seqRef?.seqId || wt.diagrams?.[c.diagramId]?.seqRef?.seqId || "",
+          stepIdx: typeof c.seqRef?.stepIdx === "number" ? c.seqRef.stepIdx : (wt.diagrams?.[c.diagramId]?.seqRef?.stepIdx ?? 0),
+        };
+      }
+      // 1b. Exact diagram filePath match (for additional motor/ files that have dedicated function flowcharts!)
+      const diagEntry = Object.entries(wt.diagrams || {}).find(([, d]) => !d.isEngineering && d.filePath === filePath);
+      if (diagEntry) {
+        const [did, d] = diagEntry;
+        return {
+          isCore: true,
+          cueIdx: -1,
+          diagramId: did,
+          seqId: d.seqRef?.seqId || "",
+          stepIdx: typeof d.seqRef?.stepIdx === "number" ? d.seqRef.stepIdx : 0,
         };
       }
       // 2. Explicit mapping table if provided in walkthrough JSON
@@ -4032,18 +4075,49 @@
         }
       }
 
+      // Also match directly against every diagram's codeRange so ALL functions in the file (even helper functions beyond cues!) trigger live Flowchart + Sequence sync!
+      const diagMap = state.walkthrough.diagrams || {};
+      let bestDiagId = "";
+      let bestDiagScore = Infinity;
+      for (const [did, d] of Object.entries(diagMap)) {
+        if (d.isEngineering || !d.codeRange || d.codeRange.path !== curPath) continue;
+        const lo = Number(d.codeRange.startLine || 1);
+        const hi = Number(d.codeRange.endLine || lo);
+        const sc = (bestLine >= lo && bestLine <= hi)
+          ? (hi - lo) * 0.01
+          : 1000 + Math.min(Math.abs(bestLine - lo), Math.abs(bestLine - hi));
+        if (sc < bestDiagScore) {
+          bestDiagScore = sc;
+          bestDiagId = did;
+        }
+      }
+
       const prevCueIdx = state.wtActiveCueIdx;
       const prevPtrIdx = state.wtActivePtrIdx;
       const prevLine = state.srCenterLine;
       const prevMatched = state.srMatchedFile;
+      const prevManualDiag = state.wtManualDiagramId;
       state.srCenterLine = bestLine;
-      state.srMatchedFile = bestCueIdx >= 0;
+      state.srMatchedFile = bestCueIdx >= 0 || Boolean(bestDiagId);
 
-      if (bestCueIdx >= 0) {
+      // If a dedicated function diagram directly contains bestLine MORE tightly than any cue, switch straight to that function diagram + its seqRef!
+      if (bestDiagId && bestDiagScore < 10 && (bestCueIdx < 0 || bestScore >= 1000 || (cues[bestCueIdx]?.diagramId !== bestDiagId))) {
+        const d = diagMap[bestDiagId];
+        state.wtManualDiagramId = bestDiagId;
+        state.wtManualSeqId = d.seqRef?.seqId || "";
+        state.wtManualSeqStepIdx = typeof d.seqRef?.stepIdx === "number" ? d.seqRef.stepIdx : -1;
+        const sL = Number(d.codeRange.startLine || 1);
+        const eL = Number(d.codeRange.endLine || sL);
+        box.querySelectorAll('tr[data-wt-laser="true"]').forEach((tr) => tr.removeAttribute("data-wt-laser"));
+        for (let l = sL; l <= Math.min(eL, sL + 4); l++) {
+          const row = document.getElementById(`diff-ln-${l}`);
+          if (row) row.setAttribute("data-wt-laser", "true");
+        }
+      } else if (bestCueIdx >= 0) {
         const cue = cues[bestCueIdx];
         const dSteps = cue.diagramSteps || [];
         const dStepIdx = dSteps.length ? Math.min(bestPtrIdx, dSteps.length - 1) : 0;
-        if (bestCueIdx !== prevCueIdx) {
+        if (bestCueIdx !== prevCueIdx || prevManualDiag !== "") {
           const curMap = state.walkthrough?.diagrams || {};
           if (!state.wtManualDiagramId || !curMap[state.wtManualDiagramId]?.isEngineering) {
             state.wtManualDiagramId = "";
@@ -4067,6 +4141,11 @@
         if (bestCueIdx !== prevCueIdx && state.activeTab === "outline") {
           syncWalkthroughOutlineActive();
         }
+      } else if (bestDiagId) {
+        const d = diagMap[bestDiagId];
+        state.wtManualDiagramId = bestDiagId;
+        state.wtManualSeqId = d.seqRef?.seqId || "";
+        state.wtManualSeqStepIdx = typeof d.seqRef?.stepIdx === "number" ? d.seqRef.stepIdx : -1;
       } else if (force) {
         const link = resolveDiagramLinkForFile(curPath);
         if (link) {
@@ -4076,7 +4155,7 @@
         }
       }
 
-      if (force || bestCueIdx !== prevCueIdx || bestPtrIdx !== prevPtrIdx || bestLine !== prevLine || state.srMatchedFile !== prevMatched) {
+      if (force || bestCueIdx !== prevCueIdx || bestPtrIdx !== prevPtrIdx || bestLine !== prevLine || state.srMatchedFile !== prevMatched || state.wtManualDiagramId !== prevManualDiag) {
         state.wtLastDiagKey = "";
         renderWalkthroughDiagram();
       }
