@@ -269,10 +269,13 @@
         if (!filtered.length) continue;
 
         const cardsHtml = filtered.map((p) => {
-          const isAudio = p.prNumber === 1622;
-          const badge = isAudio
-            ? `<span class="badge-audio">🎙️ 语音导读 + ${p.totalDiagrams} 图</span>`
-            : `<span class="badge-sr">📖 自阅读 · ${p.totalDiagrams} 图</span>`;
+          const isFlagship = p.prNumber === 1622;
+          const durTxt = p.durationSec ? ` (${Math.floor(p.durationSec / 60)}:${String(Math.round(p.durationSec % 60)).padStart(2, "0")})` : "";
+          const badge = isFlagship
+            ? `<span class="badge-audio">🌟 旗舰语音${durTxt} + ${p.totalDiagrams} 图</span>`
+            : p.hasAudio
+              ? `<span class="badge-audio">🎙️ 语音导读${durTxt} + ${p.totalDiagrams} 图</span>`
+              : `<span class="badge-sr">📖 自阅读 · ${p.totalDiagrams} 图</span>`;
           const filesHtml = (p.topFiles || []).slice(0, 3).map((f) => `<span class="file-chip" title="${esc(f)}">${esc(f.split("/").pop())}</span>`).join("");
           return `
             <article class="card">
@@ -290,7 +293,7 @@
                 ${filesHtml ? `<div class="files-row" style="margin-top:8px;">${filesHtml}</div>` : ""}
               </div>
               <div class="card-actions">
-                <a class="act-open" href="./studio.html?pr=${p.prNumber}">${isAudio ? "▶ 打开语音/自阅读页" : "📖 打开交互图谱页"}</a>
+                <a class="act-open" href="./studio.html?pr=${p.prNumber}">${p.hasAudio || isFlagship ? "🎙️ 听语音 / 看图谱" : "📖 打开交互图谱页"}</a>
                 <a class="act-gc" href="https://gitcode.com/Ascend/MindIE-Motor/merge_requests/${p.prNumber}/diffs" target="_blank" rel="noreferrer">GitCode ↗</a>
               </div>
             </article>
