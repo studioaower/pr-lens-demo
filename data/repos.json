@@ -1,13 +1,1 @@
-{
-  "ok": true,
-  "repos": [
-    {
-      "key": "mindie-motor",
-      "repoName": "studioaower/MindIE-Motor",
-      "relAtlasPath": "fixtures/mindie-motor/.pr-lens/atlas/index.json",
-      "relChangesDir": "fixtures/mindie-motor/.pr-lens/changes",
-      "bundleCount": 1,
-      "featureCount": 22
-    }
-  ]
-}
+{"ok":true,"repos":[{"key":"mindie-motor","repoName":"Ascend/MindIE-Motor (50 关键 PR)","bundleCount":50,"featureCount":50}]}
