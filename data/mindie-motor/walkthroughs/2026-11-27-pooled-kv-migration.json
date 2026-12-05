@@ -3455,6 +3455,431 @@
           "kind": "error"
         }
       ]
+    },
+    "eng_state_machine": {
+      "title": "专题 · KV 迁移与硬盘账本状态机",
+      "subtitle": "所有状态转换一览（含 exit_rejected 不可逆冻结态 & 拦截假成功改判）；自阅读模式下点卡片直跳源码",
+      "isEngineering": true,
+      "funcLabel": "🔀 状态机",
+      "viewBox": "0 0 460 465",
+      "nodes": [
+        {
+          "id": "sm_idle",
+          "x": 56,
+          "y": 10,
+          "w": 172,
+          "h": 34,
+          "title": "IDLE · 待迁移（无账本）",
+          "sub": "",
+          "color": "blue",
+          "shape": "pill",
+          "jumpCue": 40
+        },
+        {
+          "id": "sm_chk",
+          "x": 36,
+          "y": 66,
+          "w": 212,
+          "h": 58,
+          "title": "选址成功且引擎已排空？",
+          "sub": "核对 targets & headless",
+          "color": "amber",
+          "shape": "diamond",
+          "jumpCue": 21
+        },
+        {
+          "id": "sm_rej",
+          "x": 292,
+          "y": 70,
+          "w": 152,
+          "h": 52,
+          "title": "exit_rejected 冻结终态",
+          "sub": "写盘锁死，挡掉后续重试",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 42
+        },
+        {
+          "id": "sm_intent",
+          "x": 26,
+          "y": 152,
+          "w": 232,
+          "h": 46,
+          "title": "INTENT · 写意向账本占位",
+          "sub": "_create_record → start_drain 发车",
+          "color": "amber",
+          "shape": "process",
+          "jumpCue": 22
+        },
+        {
+          "id": "sm_mig",
+          "x": 26,
+          "y": 224,
+          "w": 232,
+          "h": 46,
+          "title": "MIGRATING · 0.2s 轮询搬运中",
+          "sub": "ack.tmp fsync 原子确认，容忍偶发断网",
+          "color": "blue",
+          "shape": "process",
+          "jumpCue": 43
+        },
+        {
+          "id": "sm_fake",
+          "x": 292,
+          "y": 224,
+          "w": 152,
+          "h": 54,
+          "title": "拦截假成功 → FAILED",
+          "sub": "failed/oom/skipped > 0 改判",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 25
+        },
+        {
+          "id": "sm_done",
+          "x": 18,
+          "y": 306,
+          "w": 198,
+          "h": 44,
+          "title": "migration_completed",
+          "sub": "全量干净落盘，返回 True 放行",
+          "color": "emerald",
+          "shape": "pill",
+          "jumpCue": 37
+        },
+        {
+          "id": "sm_can",
+          "x": 242,
+          "y": 306,
+          "w": 202,
+          "h": 46,
+          "title": "migration_cancelled / 超时",
+          "sub": "后台守护线程异步取消，0ms 阻塞",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 44
+        }
+      ],
+      "edges": [
+        {
+          "id": "sme1",
+          "d": "M 142 44 L 142 66",
+          "label": ""
+        },
+        {
+          "id": "sme_rej",
+          "d": "M 248 95 L 292 95",
+          "label": "无新家",
+          "lx": 270,
+          "ly": 85,
+          "kind": "error"
+        },
+        {
+          "id": "sme2",
+          "d": "M 142 124 L 142 152",
+          "label": "有目标",
+          "lx": 168,
+          "ly": 138
+        },
+        {
+          "id": "sme3",
+          "d": "M 142 198 L 142 224",
+          "label": "fsync 落盘",
+          "lx": 174,
+          "ly": 211
+        },
+        {
+          "id": "sme_loop",
+          "d": "M 26 247 C 6 247 6 232 26 232",
+          "label": "0.2s",
+          "lx": 16,
+          "ly": 260,
+          "dashed": true
+        },
+        {
+          "id": "sme_fake",
+          "d": "M 258 247 L 292 247",
+          "label": "有漏键",
+          "lx": 275,
+          "ly": 237,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "sme_ok",
+          "d": "M 117 270 L 117 306",
+          "label": "全量成功",
+          "lx": 82,
+          "ly": 288
+        },
+        {
+          "id": "sme_to",
+          "d": "M 190 270 L 320 306",
+          "label": "30s 超时",
+          "lx": 274,
+          "ly": 284,
+          "dashed": true,
+          "kind": "error"
+        }
+      ]
+    },
+    "eng_concurrency": {
+      "title": "专题 · MindIE-Motor 四大并发竞态与防护锁",
+      "subtitle": "分布式场景最容易炸线的 4 类并发撞车，以及本 PR 对应的 4 道硬核锁/身份证防线；点卡片直跳源码",
+      "isEngineering": true,
+      "funcLabel": "🔒 并发与锁",
+      "viewBox": "0 0 460 450",
+      "nodes": [
+        {
+          "id": "cr_r1",
+          "x": 16,
+          "y": 16,
+          "w": 200,
+          "h": 74,
+          "title": "竞态 1：缩容 ⚔ 故障重构",
+          "sub": "preStop 与 Reconfig 同时触发搬家",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 22
+        },
+        {
+          "id": "cr_s1",
+          "x": 244,
+          "y": 16,
+          "w": 200,
+          "h": 74,
+          "title": "防线 1：submission_guard 锁",
+          "sub": "抢锁查硬盘账本 + ack.tmp fsync 幂等复用",
+          "color": "emerald",
+          "shape": "process",
+          "jumpCue": 22
+        },
+        {
+          "id": "cr_r2",
+          "x": 16,
+          "y": 118,
+          "w": 200,
+          "h": 74,
+          "title": "竞态 2：存储进程重启换壳",
+          "sub": "drain_inventory 盘点中途进程重启",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 23
+        },
+        {
+          "id": "cr_s2",
+          "x": 244,
+          "y": 118,
+          "w": 200,
+          "h": 74,
+          "title": "防线 2：双查 _live_storage_rank",
+          "sub": "盘点前后两次比对 (process, rank)",
+          "color": "blue",
+          "shape": "process",
+          "jumpCue": 23
+        },
+        {
+          "id": "cr_r3",
+          "x": 16,
+          "y": 220,
+          "w": 200,
+          "h": 74,
+          "title": "竞态 3：新 Pod 顶替复用 IP",
+          "sub": "旧停机指令晚到，险些误杀新容器",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 30
+        },
+        {
+          "id": "cr_s3",
+          "x": 244,
+          "y": 220,
+          "w": 200,
+          "h": 74,
+          "title": "防线 3：409 + X-Motor-Pod-UID",
+          "sub": "管家拒杀回传新 UID，总调度识破收手",
+          "color": "purple",
+          "shape": "process",
+          "jumpCue": 39
+        },
+        {
+          "id": "cr_r4",
+          "x": 16,
+          "y": 322,
+          "w": 200,
+          "h": 74,
+          "title": "竞态 4：多卡实例缩容时差",
+          "sub": "同实例多卡成员名单尚未同步齐整",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 18
+        },
+        {
+          "id": "cr_s4",
+          "x": 244,
+          "y": 322,
+          "w": 200,
+          "h": 74,
+          "title": "防线 4：ScaleInIngress 锁对齐",
+          "sub": "成员变动返 wait_for_ingress，0.25s 重问",
+          "color": "amber",
+          "shape": "process",
+          "jumpCue": 12
+        }
+      ],
+      "edges": [
+        {
+          "id": "cre1",
+          "d": "M 216 53 L 244 53",
+          "label": "解",
+          "lx": 230,
+          "ly": 44
+        },
+        {
+          "id": "cre2",
+          "d": "M 216 155 L 244 155",
+          "label": "解",
+          "lx": 230,
+          "ly": 146
+        },
+        {
+          "id": "cre3",
+          "d": "M 216 257 L 244 257",
+          "label": "解",
+          "lx": 230,
+          "ly": 248
+        },
+        {
+          "id": "cre4",
+          "d": "M 216 359 L 244 359",
+          "label": "解",
+          "lx": 230,
+          "ly": 350
+        }
+      ]
+    },
+    "eng_budget": {
+      "title": "专题 · 30s 单调时钟预算瀑布图",
+      "subtitle": "所有阶段共用同一 monotonic() 截止线：绝不让查询拖垮搬家，也不让取消拖慢 K8s 退出；点卡片直跳源码",
+      "isEngineering": true,
+      "funcLabel": "⏱️ 30s 预算",
+      "viewBox": "0 0 460 460",
+      "nodes": [
+        {
+          "id": "bg_0",
+          "x": 20,
+          "y": 14,
+          "w": 420,
+          "h": 44,
+          "title": "T=0s · 锁死总预算 deadline = time.monotonic() + 30s",
+          "sub": "防系统时钟回拨，全链路传递同一截止时刻",
+          "color": "blue",
+          "shape": "pill",
+          "jumpCue": 15
+        },
+        {
+          "id": "bg_1",
+          "x": 20,
+          "y": 84,
+          "w": 290,
+          "h": 56,
+          "title": "阶段 1 · 查候选节点余量（时间均分）",
+          "sub": "remaining /= candidates_left + 1 · 单次上限 12s",
+          "color": "amber",
+          "shape": "process",
+          "jumpCue": 17
+        },
+        {
+          "id": "bg_2",
+          "x": 70,
+          "y": 166,
+          "w": 310,
+          "h": 56,
+          "title": "阶段 2 · 定向搬运（0.2s 轮询盯终态）",
+          "sub": "强制保留一整份时间给真正搬运，容忍偶发断网",
+          "color": "emerald",
+          "shape": "process",
+          "jumpCue": 43
+        },
+        {
+          "id": "bg_3",
+          "x": 20,
+          "y": 250,
+          "w": 205,
+          "h": 68,
+          "title": "分支 A · 30s 耗尽异步取消",
+          "sub": "daemon=True 后台线程发 cancel\n主线程 0ms 阻塞立抛 TimeoutError",
+          "color": "rose",
+          "shape": "error",
+          "jumpCue": 44
+        },
+        {
+          "id": "bg_4",
+          "x": 238,
+          "y": 250,
+          "w": 202,
+          "h": 68,
+          "title": "分支 B · preStop 丢包防腰斩",
+          "sub": "无明确回执则 time.sleep(remaining)\n睡满 30s 防 K8s 提前杀容器",
+          "color": "purple",
+          "shape": "error",
+          "jumpCue": 38
+        },
+        {
+          "id": "bg_5",
+          "x": 60,
+          "y": 352,
+          "w": 340,
+          "h": 46,
+          "title": "故障恢复并行兜底 · shutdown(wait=False)",
+          "sub": "evacuate_instance 到点立即放行停机，绝不卡死恢复",
+          "color": "teal",
+          "shape": "pill",
+          "jumpCue": 28
+        }
+      ],
+      "edges": [
+        {
+          "id": "bge1",
+          "d": "M 165 58 L 165 84",
+          "label": "开始选址",
+          "lx": 200,
+          "ly": 71
+        },
+        {
+          "id": "bge2",
+          "d": "M 225 140 L 225 166",
+          "label": "留足份额",
+          "lx": 260,
+          "ly": 153
+        },
+        {
+          "id": "bge3",
+          "d": "M 160 222 L 122 250",
+          "label": "超时",
+          "lx": 118,
+          "ly": 236,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "bge4",
+          "d": "M 290 222 L 338 250",
+          "label": "丢包",
+          "lx": 336,
+          "ly": 236,
+          "dashed": true,
+          "kind": "error"
+        },
+        {
+          "id": "bge5",
+          "d": "M 230 318 L 230 352",
+          "label": "路线二共享原则",
+          "lx": 282,
+          "ly": 335,
+          "dashed": true
+        }
+      ]
     }
   },
   "voice": {
@@ -8007,69 +8432,80 @@
           "from": "prestop",
           "to": "nm",
           "label": "send_pause() 停派新活",
-          "diagId": "fn_prestop_main"
+          "diagId": "fn_prestop_main",
+          "jumpCue": 3
         },
         {
           "from": "prestop",
           "to": "prestop",
           "label": "wait_for_engine_drain() 等算完",
-          "diagId": "fn_prestop_main"
+          "diagId": "fn_prestop_main",
+          "jumpCue": 4
         },
         {
           "from": "prestop",
           "to": "nm",
           "label": "POST /prepare-exit (UID+30s)",
-          "diagId": "fn_mig_api_prepare"
+          "diagId": "fn_mig_api_prepare",
+          "jumpCue": 7
         },
         {
           "from": "nm",
           "to": "nm",
           "label": "验 UID(409) · to_thread · 查账本",
-          "diagId": "fn_mig_prepare_local"
+          "diagId": "fn_mig_prepare_local",
+          "jumpCue": 10
         },
         {
           "from": "nm",
           "to": "ctrl",
           "label": "POST /plan-exit 问安全新家",
-          "diagId": "fn_ctrl_api_plan"
+          "diagId": "fn_ctrl_api_plan",
+          "jumpCue": 13
         },
         {
           "from": "ctrl",
           "to": "k8s",
           "label": "_survivors() 查留存避开待删节点",
-          "diagId": "fn_scale_in_k8s"
+          "diagId": "fn_scale_in_k8s",
+          "jumpCue": 19
         },
         {
           "from": "ctrl",
           "to": "nm",
           "label": "返回安全新家 targets 名单",
           "kind": "return",
-          "diagId": "fn_kv_svc_plan"
+          "diagId": "fn_kv_svc_plan",
+          "jumpCue": 21
         },
         {
           "from": "nm",
           "to": "mc",
           "label": "drain_inventory() 盘点+防换壳",
-          "diagId": "fn_mig_inventory"
+          "diagId": "fn_mig_inventory",
+          "jumpCue": 23
         },
         {
           "from": "nm",
           "to": "mc",
           "label": "POST /drain_jobs 发车 + fsync",
-          "diagId": "fn_mig_submit_drain"
+          "diagId": "fn_mig_submit_drain",
+          "jumpCue": 22
         },
         {
           "from": "nm",
           "to": "mc",
           "label": "0.2s 轮询 query (防假成功/取消)",
-          "diagId": "fn_util_drain"
+          "diagId": "fn_util_drain",
+          "jumpCue": 43
         },
         {
           "from": "nm",
           "to": "prestop",
           "label": "返回 200 终态 / 409 未发车",
           "kind": "return",
-          "diagId": "fn_prestop_wait"
+          "diagId": "fn_prestop_wait",
+          "jumpCue": 37
         }
       ]
     },
@@ -8107,39 +8543,45 @@
           "from": "rec",
           "to": "svc",
           "label": "挂 before_stop → evacuate_instance()",
-          "diagId": "fn_fault_reconfig"
+          "diagId": "fn_fault_reconfig",
+          "jumpCue": 26
         },
         {
           "from": "svc",
           "to": "nm",
           "label": "线程池并发 + recheck_targets 复核",
-          "diagId": "fn_kv_svc_evac"
+          "diagId": "fn_kv_svc_evac",
+          "jumpCue": 28
         },
         {
           "from": "nm",
           "to": "mc",
           "label": "run_directed_drain() 并发抢运 KV",
-          "diagId": "fn_util_drain"
+          "diagId": "fn_util_drain",
+          "jumpCue": 29
         },
         {
           "from": "svc",
           "to": "rec",
           "label": "撤离结束或超时 shutdown(wait=False)",
           "kind": "return",
-          "diagId": "fn_fault_recovery"
+          "diagId": "fn_fault_recovery",
+          "jumpCue": 27
         },
         {
           "from": "rec",
           "to": "nm",
           "label": "stop_original_member() 携旧 UID 停机",
-          "diagId": "fn_kv_svc_stop409"
+          "diagId": "fn_kv_svc_stop409",
+          "jumpCue": 30
         },
         {
           "from": "nm",
           "to": "rec",
           "label": "UID 不符回 409 + 新 UID 防误杀",
           "kind": "error",
-          "diagId": "fn_mig_api_stop"
+          "diagId": "fn_mig_api_stop",
+          "jumpCue": 39
         }
       ]
     },
@@ -8171,25 +8613,29 @@
           "from": "cfg",
           "to": "cfg",
           "label": "3项默认配置 + [1,600] 校验 + reload 锁",
-          "diagId": "fn_cfg_controller"
+          "diagId": "fn_cfg_controller",
+          "jumpCue": 31
         },
         {
           "from": "cfg",
           "to": "api",
           "label": "开关打开 → 挂 /prepare-exit 与 /stop 守卫",
-          "diagId": "fn_cfg_nm_api"
+          "diagId": "fn_cfg_nm_api",
+          "jumpCue": 34
         },
         {
           "from": "api",
           "to": "lc",
           "label": "_prepare_drain_label() 分离写 node_label",
-          "diagId": "fn_cfg_lifecycle"
+          "diagId": "fn_cfg_lifecycle",
+          "jumpCue": 35
         },
         {
           "from": "lc",
           "to": "lc",
           "label": "抢 submission_guard 锁拉起 LocalService",
-          "diagId": "fn_cfg_lifecycle"
+          "diagId": "fn_cfg_lifecycle",
+          "jumpCue": 36
         }
       ]
     }
