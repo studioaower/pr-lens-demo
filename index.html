@@ -3282,7 +3282,7 @@
       const dStep = (!state.wtManualDiagramId || state.wtManualDiagramId === (getActiveDiagramStep(curCue)?.diagramId || curCue?.diagramId))
         ? getActiveDiagramStep(curCue)
         : null;
-      const diagRenderKey = `${activeDiagId}|${state.wtManualDiagramId}|${state.wtManualSeqId || ""}|${state.wtSeqCollapsed ? 1 : 0}|${state.selfReadMode ? 1 : 0}|${state.srCenterLine || 0}|${state.srMatchedFile ? 1 : 0}|${state.wtActiveCueIdx}|${state.wtActiveDiagStepIdx}|${state.wtWaitingNext ? 1 : 0}`;
+      const diagRenderKey = `${activeDiagId}|${state.wtManualDiagramId}|${state.wtManualSeqId || ""}|${state.wtManualSeqStepIdx ?? -1}|${state.wtSeqCollapsed ? 1 : 0}|${state.selfReadMode ? 1 : 0}|${state.srCenterLine || 0}|${state.srMatchedFile ? 1 : 0}|${state.wtActiveCueIdx}|${state.wtActiveDiagStepIdx}|${state.wtWaitingNext ? 1 : 0}`;
       if (state.wtLastDiagKey === diagRenderKey) return;
       state.wtLastDiagKey = diagRenderKey;
 
@@ -3444,7 +3444,10 @@
         const activeSeqId = (state.wtManualSeqId && seqMap[state.wtManualSeqId]) ? state.wtManualSeqId : (seqMap[liveRef.seqId] ? liveRef.seqId : seqKeys[0]);
         const seq = seqMap[activeSeqId];
         const isLiveSeq = activeSeqId === liveRef.seqId;
-        const activeStepIdx = isLiveSeq ? Number(liveRef.stepIdx ?? 0) : -1;
+        const activeStepIdx =
+          state.wtManualSeqId && typeof state.wtManualSeqStepIdx === "number" && state.wtManualSeqStepIdx >= 0
+            ? state.wtManualSeqStepIdx
+            : (isLiveSeq ? Number(liveRef.stepIdx ?? 0) : -1);
 
         seqPanel.classList.add("show");
         seqPanel.classList.toggle("collapsed", Boolean(state.wtSeqCollapsed));
@@ -3471,8 +3474,9 @@
             btn.textContent = seqMap[sk].shortTitle || sk;
             btn.title = `${seqMap[sk].title || sk}（只切右栏时序图，不跳代码）`;
             btn.onclick = () => {
-              pauseWalkthroughForExplore("切换时序图路线");
+              if (!state.selfReadMode) pauseWalkthroughForExplore("切换时序图路线");
               state.wtManualSeqId = sk === liveRef.seqId ? "" : sk;
+              state.wtManualSeqStepIdx = -1;
               state.wtLastDiagKey = "";
               renderWalkthroughDiagram();
             };
@@ -3691,11 +3695,13 @@
       if (state.selfReadMode) {
         $("wtDiagCaptionText").textContent = state.srMatchedFile
           ? `📖 自阅读联动 · ${curFname}${state.srCenterLine ? `:L${state.srCenterLine}` : ""} · ${dStep?.caption || curCue?.label || ""}`
-          : `📖 自由浏览 ${curFname} · 点上方专题图或节点可反向直跳核心代码`;
+          : `📖 关联视图 · ${curFname} → ${diag.title || "全局架构"}（点图节点可直跳核心实现）`;
       } else {
-        $("wtDiagCaptionText").textContent = dStep?.caption
-          ? `✨ ${dStep.caption}`
-          : (state.wtWaitingNext ? "✅ 本幕讲解完成，看完可点「下一幕」或按 Space 继续" : `🎙️ ${curCue?.label || ""}`);
+        $("wtDiagCaptionText").textContent = state.wtExplorePaused && state.wtManualDiagramId
+          ? `🔍 自由查看 · ${curFname} → ${diag.title || ""}（点「▶ 继续并恢复位置」回到讲解）`
+          : (dStep?.caption
+            ? `✨ ${dStep.caption}`
+            : (state.wtWaitingNext ? "✅ 本幕讲解完成，看完可点「下一幕」或按 Space 继续" : `🎙️ ${curCue?.label || ""}`));
       }
 
       const edgesSvg = (diag.edges || []).map((e) => {
@@ -3882,6 +3888,84 @@
       setStatus(`📖 自阅读跳转 · ${cue.anchor?.path || ""}:L${state.srCenterLine} · ${cue.stepTitle || cue.label}`);
     }
 
+    function resolveDiagramLinkForFile(filePath) {
+      const p = String(filePath || "").toLowerCase();
+      const wt = state.walkthrough;
+      if (!wt) return null;
+      const cues = wt.cues || [];
+      // 1. Exact core file match (prefer first non-overview cue for this file)
+      const exactIdx = cues.findIndex((c) => c.anchor?.path === filePath && c.diagramId !== "overview");
+      if (exactIdx >= 0) {
+        const c = cues[exactIdx];
+        return {
+          isCore: true,
+          cueIdx: exactIdx,
+          diagramId: c.diagramId || "",
+          seqId: c.seqRef?.seqId || "",
+          stepIdx: typeof c.seqRef?.stepIdx === "number" ? c.seqRef.stepIdx : 0,
+        };
+      }
+      // 2. Explicit mapping table if provided in walkthrough JSON
+      const explicit = wt.fileDiagramLinks?.[filePath];
+      if (explicit && wt.diagrams?.[explicit.diagramId]) {
+        return { isCore: false, cueIdx: -1, ...explicit };
+      }
+      // 3. Smart MindIE-Motor companion / test / deployer / doc file mapping (covers all 49 MR files!)
+      const pick = (diagramId, seqId, stepIdx) =>
+        wt.diagrams?.[diagramId] ? { isCore: false, cueIdx: -1, diagramId, seqId, stepIdx } : null;
+      if (p.includes("prestop")) return pick("fn_prestop_main", "seq_route1", 0);
+      if (p.includes("scale_in") || p.includes("k8s_utils")) return pick("fn_scale_in_k8s", "seq_route1", 5);
+      if (p.includes("kv_migration_service")) return pick("fn_kv_svc_plan", "seq_route1", 6);
+      if (p.includes("reconfiguration") || p.includes("fault_manager")) return pick("fn_fault_reconfig", "seq_route2", 0);
+      if (p.includes("recovery_service") || p.includes("instance_assembler")) return pick("fn_fault_recovery", "seq_route2", 3);
+      if (p.includes("controller_ft_api") || p.includes("controller_api")) return pick("fn_ctrl_api_plan", "seq_route1", 4);
+      if (p.includes("node_manager_api_client") || p.includes("test_api_server")) return pick("fn_mig_api_prepare", "seq_route1", 2);
+      if (p.includes("lifecycle") || p.includes("kv_cache_store") || p.includes("memcache/worker")) return pick("fn_cfg_lifecycle", "seq_config", 2);
+      if (p.includes("config") || p.includes("controller.md") || p.includes("nodeman.md")) return pick("fn_cfg_controller", "seq_config", 0);
+      if (p.includes("register_manager") || p.includes("test_daemon") || p.includes("native_engine") || p.includes("http_msg_spec") || p.includes("instance.py")) {
+        return pick("fn_cfg_nm_api", "seq_config", 1);
+      }
+      if (p.includes("deployer/") || p.includes("pd_hybrid")) return pick("overview", "seq_route1", 0);
+      return pick("overview", "seq_route1", 0);
+    }
+
+    function syncDiagramForFileSwitch(filePath) {
+      if (!state.walkthrough || (!state.selfReadMode && !state.wtBarOpen)) return;
+      const box = $("diffScroll");
+      if (box) box.scrollTop = 0;
+      const link = resolveDiagramLinkForFile(filePath);
+      if (!link) return;
+      if (state.selfReadMode) {
+        if (link.isCore && link.cueIdx >= 0) {
+          state.wtManualDiagramId = "";
+          state.wtManualSeqId = "";
+          state.wtManualSeqStepIdx = -1;
+          state.wtActiveCueIdx = link.cueIdx;
+          state.wtActivePtrIdx = 0;
+          state.wtActiveDiagStepIdx = 0;
+          state.srMatchedFile = true;
+          const cue = state.walkthrough.cues[link.cueIdx];
+          const ptr = (cue.pointers || [])[0];
+          state.srCenterLine = Number(ptr?.startLine || cue.anchor?.startLine || 1);
+          if (state.activeTab === "outline") syncWalkthroughOutlineActive();
+        } else {
+          state.srMatchedFile = false;
+          state.wtManualDiagramId = link.diagramId || "";
+          state.wtManualSeqId = link.seqId || "";
+          state.wtManualSeqStepIdx = typeof link.stepIdx === "number" ? link.stepIdx : 0;
+        }
+        state.wtLastDiagKey = "";
+        renderWalkthroughDiagram();
+      } else {
+        // Walkthrough mode paused for free file exploration: preview that file's flowchart + sequence step WITHOUT losing live audio cue!
+        state.wtManualDiagramId = link.diagramId || "";
+        state.wtManualSeqId = link.seqId || "";
+        state.wtManualSeqStepIdx = typeof link.stepIdx === "number" ? link.stepIdx : 0;
+        state.wtLastDiagKey = "";
+        renderWalkthroughDiagram();
+      }
+    }
+
     function syncSelfReadByScroll(force = false) {
       if (!state.selfReadMode || !state.walkthrough) return;
       if (!force && state.srSuppressScrollUntil && Date.now() < state.srSuppressScrollUntil) return;
@@ -3965,6 +4049,7 @@
             state.wtManualDiagramId = "";
           }
           state.wtManualSeqId = "";
+          state.wtManualSeqStepIdx = -1;
         }
         state.wtActiveCueIdx = bestCueIdx;
         state.wtActivePtrIdx = bestPtrIdx;
@@ -3981,6 +4066,13 @@
         }
         if (bestCueIdx !== prevCueIdx && state.activeTab === "outline") {
           syncWalkthroughOutlineActive();
+        }
+      } else if (force) {
+        const link = resolveDiagramLinkForFile(curPath);
+        if (link) {
+          state.wtManualDiagramId = link.diagramId || "";
+          state.wtManualSeqId = link.seqId || "";
+          state.wtManualSeqStepIdx = typeof link.stepIdx === "number" ? link.stepIdx : 0;
         }
       }
 
@@ -4010,6 +4102,7 @@
       const audio = $("wtAudio");
       state.wtManualDiagramId = "";
       state.wtManualSeqId = "";
+      state.wtManualSeqStepIdx = -1;
       state.wtEditOverlay = false;
       state.wtExplorePaused = false;
       state.wtWaitingNext = false;
@@ -4235,6 +4328,7 @@
       state.wtExplorePaused = false;
       state.wtManualDiagramId = "";
       state.wtManualSeqId = "";
+      state.wtManualSeqStepIdx = -1;
       state.wtEditOverlay = false;
       state.wtAutoFollow = true;
       if ($("wtBtnFollow")) {
@@ -5011,10 +5105,11 @@
             </div>
           `;
           el.onclick = () => {
-            pauseWalkthroughForExplore("切换左侧文件树查看其他文件");
+            if (!state.selfReadMode) pauseWalkthroughForExplore("切换左侧文件树查看其他文件");
             state.activeDiffPath = f.path;
             state.highlightRange = null;
             renderDiffPane(false);
+            syncDiagramForFileSwitch(f.path);
             if (window.innerWidth < 860) {
               setMobilePane("diff");
             } else if (window.innerWidth < 1200) {
@@ -5351,10 +5446,11 @@
               <div class="node-title mono" style="font-size:11px;word-break:break-all;">${esc(f.path)}</div>
             `;
             div.onclick = () => {
-              pauseWalkthroughForExplore("查看文件列表");
+              if (!state.selfReadMode) pauseWalkthroughForExplore("查看文件列表");
               state.activeDiffPath = f.path;
               state.highlightRange = null;
               renderDiffPane(false);
+              syncDiagramForFileSwitch(f.path);
               renderLeftPane();
             };
             lp.appendChild(div);
@@ -5928,10 +6024,11 @@
       setStatus(`已切换界面风格：${e.target.options[e.target.selectedIndex].text}`);
     };
     $("diffFileSelect").onchange = (e) => {
-      pauseWalkthroughForExplore("切换顶部源码文件下拉");
+      if (!state.selfReadMode) pauseWalkthroughForExplore("切换顶部源码文件下拉");
       state.activeDiffPath = e.target.value;
       state.highlightRange = null;
       renderDiffPane(false);
+      syncDiagramForFileSwitch(e.target.value);
     };
     if ($("btnFileTreeFilter")) {
       $("btnFileTreeFilter").onclick = (e) => {
