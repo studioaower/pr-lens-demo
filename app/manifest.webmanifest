@@ -1,0 +1,17 @@
+{
+  "name": "PR-Lens Studio · AI PR 审阅工作台",
+  "short_name": "PR-Lens",
+  "description": "多端 PR 语义审阅与自阅读图谱工作台：自带 API Key 一键生成时序图、分支流程图与真人语音导读，支持离线持久化审阅库。",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
